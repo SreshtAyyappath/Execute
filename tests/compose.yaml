@@ -1,0 +1,15 @@
+services:
+  api:
+    environment:
+      ORIGIN: http://localhost:18088
+  web:
+    ports: !override ["127.0.0.1:18088:80"]
+  integration:
+    build:
+      context: ./backend
+      target: build
+    networks: [private]
+    environment:
+      EXECUTE_TEST_URL: postgres://execute:${DB_PASSWORD}@db:5432/execute_test?sslmode=disable
+    command: ["go","test","-v","./..."]
+    profiles: [integration]

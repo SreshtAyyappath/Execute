@@ -1,0 +1,24 @@
+import { readdirSync, writeFileSync } from "node:fs";
+const assets = readdirSync("dist/assets").map((f) => "/assets/" + f);
+const files = [
+  "/",
+  "/manifest.webmanifest",
+  "/icon-180.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  ...assets,
+];
+writeFileSync(
+  "dist/sw.js",
+  `
+const files=${JSON.stringify(files)}
+const version='execute-${Date.now()}'
+self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files))))
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('execute-')&&k!==version).map(k=>caches.delete(k))))))
+self.addEventListener('fetch',e=>{
+ const url=new URL(e.request.url)
+ if(e.request.method!=='GET'||url.origin!==location.origin||!files.includes(url.pathname)||url.search)return
+ e.respondWith(caches.open(version).then(c=>c.match(url.pathname)).then(hit=>hit||fetch(e.request)))
+})
+`,
+);

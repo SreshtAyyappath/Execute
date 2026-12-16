@@ -1,0 +1,20 @@
+{
+  "name": "execute-desktop",
+  "productName": "Execute",
+  "version": "1.0.0",
+  "description": "Personal task manager",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test.cjs",
+    "build": "node package.mjs",
+    "linux": "node package.mjs linux x64",
+    "windows": "node package.mjs win32 x64",
+    "mac": "node package.mjs darwin arm64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "@electron/packager": "20.3.1"
+  }
+}

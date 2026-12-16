@@ -1,0 +1,10 @@
+export type Task = {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+  position: number;
+};
+export type Effect = "strike" | "instant" | "fade" | "fire";
+export type Change = "complete" | "restore" | "up" | "down" | "edit" | "delete";

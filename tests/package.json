@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "node --test component.cjs",
+    "e2e": "playwright test --workers=1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "jsdom": "20.0.3"
+  },
+  "name": "execute-tests"
+}
