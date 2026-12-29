@@ -375,20 +375,47 @@ aside button {
 .approval-popup strong { font-size: clamp(20px, 5.5vw, 26px); }
 .approval-popup .fire strong { color: inherit; }
 
-.dance-word {
-  display: inline-block;
-  white-space: nowrap;
-  margin-right: 0.24em;
+body:has(.approval-popup),
+.approval-popup, .approval-popup * {
+  cursor: none;
+  caret-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.dance-word:last-child { margin-right: 0; }
+.approval-popup > div { position: relative; }
+.approval-popup .fire > span { display: block; }
+.signup-dancer {
+  position: absolute;
+  width: min(168px, 27dvh);
+  bottom: calc(100% + 12px);
+  left: 50%;
+  margin-left: max(-84px, -13.5dvh);
+  fill: #080808;
+  stroke: none;
+  animation: dancer-pop 230ms ease-out both;
+  transform-origin: center bottom;
+}
+@keyframes dancer-pop {
+  from { transform: scale(.6); opacity: 0; }
+  70% { transform: scale(1.07); }
+  to { transform: scale(1); opacity: 1; }
+}
+.dance-word { display: inline-block; white-space: nowrap; }
 .dance-word > span {
   display: inline-block;
-  animation: letter-flip 480ms ease-in-out both;
+  transform-origin: center 75%;
+  animation: letter-shuffle 2600ms ease-in-out both;
 }
-@keyframes letter-flip {
-  0% { transform: translateY(0) rotateX(0deg); }
-  40% { transform: translateY(-3px) rotateX(-180deg); }
-  68% { transform: translateY(1px) rotateX(-360deg); }
-  84% { transform: translateY(-2px) rotateX(-360deg); }
-  100% { transform: translateY(0) rotateX(-360deg); opacity: 0; }
+.dance-word:nth-child(even) > span { --lean: -1; }
+@keyframes letter-shuffle {
+  0%, 40%, 54% { transform: none; }
+  10%, 70% { transform: rotate(calc(var(--lean, 1) * 17deg)) translateY(-3px); }
+  20%, 60% { transform: rotate(calc(var(--lean, 1) * -14deg)) translateY(-6px); }
+  30%, 80% { transform: scale(1.12, .8); }
+  47% { transform: translateY(-5px) scale(.9, 1.12); }
+  90% { transform: translateY(-8px) rotateX(-200deg); opacity: 1; }
+  100% { transform: rotateX(-360deg); opacity: 0; }
+}
+@media (max-height: 480px) {
+  .signup-dancer { width: 19dvh; margin-left: -9.5dvh; bottom: 100%; }
 }

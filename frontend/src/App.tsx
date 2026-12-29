@@ -11,20 +11,7 @@ import CompletionPreview from "./CompletionPreview";
 import { useCompletionMotion } from "./useCompletionMotion";
 import "./App.css";
 
-function DancingNotice({ text }: { text: string }) {
-  let offset = 0;
-  return (
-    <strong aria-label={text}>
-      {text.split(" ").map((word, i) => (
-        <span className="dance-word" aria-hidden="true" key={i}>
-          {Array.from(word, (letter, j) => (
-            <span key={j} style={{ animationDelay: (offset++ * 10) + "ms" }}>{letter}</span>
-          ))}
-        </span>
-      ))}
-    </strong>
-  );
-}
+import SignupDance from "./SignupDance";
 
 function Login({
   setup,
@@ -52,12 +39,20 @@ function Login({
   useEffect(() => {
     if (!sent) return;
     if (animate) warmCampfire();
-    const start = window.setTimeout(() => setBurn(true), 4000);
-    const finish = window.setTimeout(() => {
+    const dismiss = () => {
       setBurn(false);
       setSent(false);
-    }, 4000 + (animate ? 1650 : 1150));
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismiss();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", dismiss);
+    const start = window.setTimeout(() => setBurn(true), 4000);
+    const finish = window.setTimeout(dismiss, 4000 + (animate ? 1650 : 2980));
     return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", dismiss);
       window.clearTimeout(start);
       window.clearTimeout(finish);
     };
@@ -71,17 +66,17 @@ function Login({
           className={burn && animate ? "fire" : ""}
           initial={burn ? { opacity: 1 } : animate ? { opacity: 0, scale: 0.95 } : false}
           animate={burn
-            ? animate ? effects.fire : { opacity: 0, transition: { delay: 1, duration: 0.12 } }
+            ? animate ? effects.fire : { opacity: 0, transition: { delay: 2.7, duration: 0.22 } }
             : { opacity: 1, scale: 1 }}
         >
           <span>
             {burn && !animate
-              ? <DancingNotice text={approvalNotice} />
+              ? <SignupDance text={approvalNotice} />
               : <strong>{approvalNotice}</strong>}
             <br />
             Request sent. It expires in 10 minutes.
           </span>
-          {burn && animate && <Campfire />}
+          {burn && animate && <Campfire simultaneous />}
         </motion.div>
       </section>
     );
@@ -95,6 +90,7 @@ function Login({
         setSent(false);
         void submit(new FormData(form), creating && !setup).then(ok => {
           if (ok && signup && approval) {
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
             setSent(true);
             setSignup(false);
             form.reset();

@@ -4,7 +4,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const noise = (i: number) =>
   Math.abs(Math.sin(i * 73.72 + 2.41) * 43758.54) % 1;
 
-export default function Campfire() {
+export default function Campfire({ simultaneous = false }: { simultaneous?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = ref.current!;
@@ -27,7 +27,19 @@ export default function Campfire() {
     canvas.style.width = width + "px";
     canvas.style.height = height + "px";
     const origin = canvas.getBoundingClientRect();
-    const lines = Array.from(label.getClientRects()).filter((r) => r.width > 0);
+    // Measure each line of the notice once, including the smaller caption.
+    const range = document.createRange();
+    const lines: DOMRect[] = [];
+    if (simultaneous) {
+      const nodes = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        range.selectNodeContents(node);
+        lines.push(...Array.from(range.getClientRects()).filter(r => r.width > 0));
+      }
+    } else {
+      lines.push(...Array.from(label.getClientRects()).filter(r => r.width > 0));
+    }
     const flames = lines.flatMap((line, index) => {
       const count = Math.max(1, Math.round(line.width / (font * 1.24)));
       const step = line.width / count;
@@ -37,7 +49,7 @@ export default function Campfire() {
         return {
           x: line.left - origin.left + line.width * center,
           y: line.bottom - origin.top - font * 0.06,
-          delay: 0.47 * center + 0.04 * noise(seed),
+          delay: simultaneous ? 0 : 0.47 * center + 0.04 * noise(seed),
           frame: Math.floor(noise(seed + 7) * 64),
           size:
             Math.min(font * 3.15, Math.max(font * 1.6, step * 2.48)) *
@@ -55,13 +67,17 @@ export default function Campfire() {
       const ctx = context!;
       ctx.clearRect(0, 0, width, height);
       // Burn the actual HTML glyphs in place, including every wrapped fragment.
-      const front = ((time - 0.19) / 0.47) * 100;
-      label.style.maskImage =
-        "linear-gradient(90deg, transparent " +
-        (front - 15) +
-        "%, black " +
-        (front + 6) +
-        "%)";
+      if (simultaneous) {
+        label.style.opacity = String(1 - clamp((time - 0.14) / 0.32));
+      } else {
+        const front = ((time - 0.19) / 0.47) * 100;
+        label.style.maskImage =
+          "linear-gradient(90deg, transparent " +
+          (front - 15) +
+          "%, black " +
+          (front + 6) +
+          "%)";
+      }
       for (const { x, y, delay, size, frame: offset, seed } of flames) {
         const age = time - delay;
         if (age < 0 || age > 1.45) continue;
@@ -101,8 +117,8 @@ export default function Campfire() {
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
-      label.style.removeProperty("mask-image");
+      label.style.removeProperty(simultaneous ? "opacity" : "mask-image");
     };
-  }, []);
+  }, [simultaneous]);
   return <canvas aria-hidden="true" className="campfire" ref={ref} />;
 }
