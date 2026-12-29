@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"strconv"
+	"time"
 )
 
 func (h handler) list() {
@@ -145,11 +146,26 @@ FROM current_task c,neighbor n WHERE t.user_id=$1 AND t.id IN(c.id,n.id)`, h.uid
 		h.fail(404, "Unknown action")
 		return
 	}
-	r, e := h.db.ExecContext(ctx, q+" WHERE user_id=$1 AND id=$2", args...)
+	q += " WHERE user_id=$1 AND id=$2"
+	version := h.Request.Header.Get("X-Execute-Updated-At")
+	if version != "" {
+		stamp, err := time.Parse(time.RFC3339Nano, version)
+		if err != nil {
+			h.fail(400, "Invalid task version")
+			return
+		}
+		args = append(args, stamp)
+		q += " AND updated_at=$" + strconv.Itoa(len(args))
+	}
+	r, e := h.db.ExecContext(ctx, q, args...)
 	if !h.check(e) {
 		return
 	}
 	if n, _ := r.RowsAffected(); n == 0 {
+		if version != "" {
+			h.fail(409, "Task changed. Refresh and retry.")
+			return
+		}
 		h.fail(404, "Task no longer exists")
 		return
 	}

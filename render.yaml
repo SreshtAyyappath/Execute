@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: execute
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./deploy/Dockerfile
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        sync: false
