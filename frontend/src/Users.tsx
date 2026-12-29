@@ -41,7 +41,7 @@ export default function Users() {
   return (
     <details className="user-list" onToggle={e => { if (e.currentTarget.open) void load(); }}>
       <summary>Users</summary>
-      <p>Modi mode shows occasional silent Modi or BJP surprises on the task list. Enable Fight GIF to celebrate each completed task.</p>
+      <p>Modi mode adds a sign-in salute and occasional silent Modi or BJP surprises on the task list. Enable Fight GIF to celebrate each completed task.</p>
       {users.map(user =>
         <div className="user-setting" key={user.id}>
           <bdi>{user.username}</bdi>

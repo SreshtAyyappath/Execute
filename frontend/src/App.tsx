@@ -206,7 +206,7 @@ export default function App() {
       setUsername(prefs.username);
       if (signedIn.current) {
         signedIn.current = false;
-        setSalute(!!prefs.username && prefs.username !== "sresht");
+        setSalute(!!prefs.modiMode && !prefs.canApprove && !!prefs.username && prefs.username !== "sresht");
       }
       setOwner(!!prefs.canApprove);
       setFight(!!prefs.fight);
