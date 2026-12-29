@@ -348,3 +348,10 @@ aside button {
   pointer-events: none;
   mix-blend-mode: screen;
 }
+
+.approvals { margin: 12px 0; font-size: 15px; overflow-wrap: anywhere; }
+.approvals summary { cursor: pointer; padding: 12px 0; }
+.approvals button { margin-right: 24px; }
+.approvals p, .request small { color: var(--muted); }
+.request { margin: 16px 0; }
+.request small { display: block; margin-top: 6px; }

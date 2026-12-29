@@ -18,6 +18,9 @@ import (
 )
 
 type api struct {
+	expiryTimers            sync.Map
+	origin                  string
+	approval                bool
 	db                      *sql.DB
 	secure                  bool
 	registration            bool
@@ -90,7 +93,11 @@ func (h handler) setupStatus() {
 	if !h.secure && !h.check(h.db.QueryRowContext(h.Context(), "SELECT NOT EXISTS(SELECT FROM users)").Scan(&available)) {
 		return
 	}
-	h.send(200, map[string]bool{"available": available, "registration": h.registration})
+	notice := ""
+	if h.approval {
+		notice = approvalNotice()
+	}
+	h.send(200, map[string]any{"available": available, "registration": h.registration, "approval": h.approval, "approvalNotice": notice})
 }
 
 // Only HTTP loopback origins are accepted without TLS by the server configuration.
@@ -126,6 +133,10 @@ func (h handler) createAccount(firstOnly bool) {
 	}
 	if len(input.Password) < 12 || len(input.Password) > 72 || strings.ContainsAny(input.Password, "\x00\r\n") {
 		h.fail(400, "Use a password of 12–72 bytes.")
+		return
+	}
+	if !firstOnly && h.approval {
+		h.requestAccess(input)
 		return
 	}
 	ctx := h.Context()
@@ -184,6 +195,16 @@ func (h handler) login() {
 	var id int64
 	err := h.db.QueryRowContext(ctx, `SELECT id FROM users WHERE username=$1 AND password_hash=crypt($2,password_hash)`, input.Username, input.Password).Scan(&id)
 	if err == sql.ErrNoRows {
+		if h.approval {
+			var waiting bool
+			if !h.check(h.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM signup_requests WHERE username=$1 AND expires_at>clock_timestamp() AND password_hash=crypt($2,password_hash))", input.Username, input.Password).Scan(&waiting)) {
+				return
+			}
+			if waiting {
+				h.fail(403, approvalNotice())
+				return
+			}
+		}
 		h.fail(401, "Invalid credentials")
 		return
 	}
@@ -202,7 +223,10 @@ func (h handler) login() {
 }
 func randomBytes() []byte { b := make([]byte, 32); rand.Read(b); return b }
 func routes(db *sql.DB, origin string) http.Handler {
-	a := &api{db: db, registration: os.Getenv("EXECUTE_PUBLIC_SIGNUP") == "1", secure: strings.HasPrefix(origin, "https://")}
+	a := &api{db: db, origin: origin, approval: os.Getenv("EXECUTE_REQUIRE_APPROVAL") == "1", registration: os.Getenv("EXECUTE_PUBLIC_SIGNUP") == "1", secure: strings.HasPrefix(origin, "https://")}
+	if a.approval && db != nil {
+		go a.resumeExpirations()
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		var ok bool
@@ -213,10 +237,15 @@ func routes(db *sql.DB, origin string) http.Handler {
 		}
 	})
 	for pattern, action := range map[string]func(handler){
-		"POST /api/login":  handler.login,
-		"POST /api/signup": handler.signup,
-		"GET /api/setup":   handler.setupStatus,
-		"POST /api/setup":  handler.setup,
+		"GET /api/approvals":                  handler.approvals,
+		"POST /api/approvals/{id}/{decision}": handler.approvals,
+		"GET /api/approvals/push":             handler.approvals,
+		"POST /api/approvals/push":            handler.approvals,
+		"DELETE /api/approvals/push":          handler.approvals,
+		"POST /api/login":                     handler.login,
+		"POST /api/signup":                    handler.signup,
+		"GET /api/setup":                      handler.setupStatus,
+		"POST /api/setup":                     handler.setup,
 		"POST /api/logout": func(h handler) {
 			c, _ := h.Cookie("execute")
 			_, e := db.ExecContext(h.Context(), "DELETE FROM sessions WHERE token=$1", digest(c.Value))

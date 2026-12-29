@@ -1,3 +1,4 @@
+import Approvals from "./Approvals";
 import { warmCampfire } from "./fireAtlas";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { AnimatePresence } from "motion/react";
@@ -11,28 +12,42 @@ import "./App.css";
 function Login({
   setup,
   registration,
+  approval,
+  approvalNotice,
   clearError,
   submit,
   busy,
 }: {
   setup: boolean;
   registration: boolean;
+  approval: boolean;
+  approvalNotice: string;
   clearError: () => void;
-  submit: (data: FormData, signup: boolean) => void;
+  submit: (data: FormData, signup: boolean) => Promise<boolean>;
   busy: boolean;
 }) {
   const [signup, setSignup] = useState(false);
+  const [sent, setSent] = useState(false);
   const creating = setup || (registration && signup);
   return (
     <form
       className="login"
       onSubmit={(e) => {
         e.preventDefault();
-        submit(new FormData(e.currentTarget), creating && !setup);
+        const form = e.currentTarget;
+        setSent(false);
+        void submit(new FormData(form), creating && !setup).then(ok => {
+          if (ok && signup && approval) {
+            setSent(true);
+            setSignup(false);
+            form.reset();
+          }
+        });
       }}
     >
       <h1>execute.</h1>
-      {creating && <p>Create your account to get started.</p>}
+      {sent && <p role="status">Request sent. {approvalNotice} Sign in once approved.</p>}
+      {creating && <p>{approval && signup ? approvalNotice : "Create your account to get started."}</p>}
       <label>
         Username
         <input name="username" autoComplete="username" required />
@@ -53,13 +68,14 @@ function Login({
         </small>
       )}
       <button className="primary" disabled={busy}>
-        {creating ? "Create account" : "Sign in"}
+        {creating ? (approval && signup ? "Request access" : "Create account") : "Sign in"}
       </button>
       {registration && !setup && (
         <button
           type="button"
           disabled={busy}
           onClick={() => {
+            setSent(false);
             clearError();
             setSignup(!signup);
           }}
@@ -72,6 +88,9 @@ function Login({
 }
 
 export default function App() {
+  const [approvalNotice, setApprovalNotice] = useState("");
+  const [approval, setApproval] = useState(false);
+  const [owner, setOwner] = useState(false);
   const [registration, setRegistration] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [effect, setEffect] = useState<Effect>("strike");
@@ -118,7 +137,7 @@ export default function App() {
     try {
       const [list, prefs] = await Promise.all([
         api<Task[]>("tasks"),
-        api<{ effect: Effect }>("preferences"),
+        api<{ canApprove?: boolean; effect: Effect }>("preferences"),
       ]);
       if (n !== generation.current) return;
       setUndo((id) =>
@@ -126,6 +145,7 @@ export default function App() {
       );
       setTasks(list);
       setEffect(prefs.effect);
+      setOwner(!!prefs.canApprove);
       setStatus("ready");
       setError("");
     } catch (err) {
@@ -134,12 +154,16 @@ export default function App() {
       setTasks([]);
       setUndo(undefined);
       try {
-        const { available, registration } = await api<{
+        const { available, registration, approval, approvalNotice } = await api<{
           available: boolean;
           registration?: boolean;
+          approval?: boolean;
+          approvalNotice?: string;
         }>("setup");
         if (n !== generation.current) return;
         setRegistration(!!registration);
+        setApproval(!!approval);
+        setApprovalNotice(approvalNotice ?? "");
         setStatus(available ? "setup" : "login");
         setError("");
       } catch (error) {
@@ -279,10 +303,13 @@ export default function App() {
           setup={status === "setup"}
           busy={busy}
           registration={registration}
+          approval={approval}
+          approvalNotice={approvalNotice}
           clearError={() => setError("")}
           submit={(data, signup) =>
-            mutate(() =>
-              api(signup ? "signup" : status, "POST", Object.fromEntries(data)),
+            mutate(
+              () => api(signup ? "signup" : status, "POST", Object.fromEntries(data)),
+              undefined, !(signup && approval),
             )
           }
         />
@@ -327,6 +354,7 @@ export default function App() {
               </button>
             </div>
           </header>
+          {owner && <Approvals />}
           <nav>
             {["Active", "Completed"].map((name, i) => (
               <button

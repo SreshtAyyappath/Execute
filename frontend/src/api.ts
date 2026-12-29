@@ -6,7 +6,7 @@ export async function api<T = unknown>(
 ): Promise<T> {
   const response = await fetch("/api/" + path, {
     method,
-    headers: { "Content-Type": "application/json", "X-Execute": "1" },
+    headers: { "Content-Type": "application/json", "X-Execute": "1", "X-Execute-Approval": "1" },
     body: JSON.stringify(body),
     cache: "no-store",
     signal: AbortSignal.timeout(14000),

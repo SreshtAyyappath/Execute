@@ -40,10 +40,14 @@ func (h handler) preferences() {
 		if !h.check(e) {
 			return
 		}
-	} else if !h.check(h.db.QueryRowContext(h.Context(), "SELECT effect FROM users WHERE id=$1", h.uid).Scan(&p.Effect)) {
+		h.send(200, p)
 		return
 	}
-	h.send(200, p)
+	var username string
+	var owner bool
+	if h.check(h.db.QueryRowContext(h.Context(), "SELECT effect, username, can_approve FROM users WHERE id=$1", h.uid).Scan(&p.Effect, &username, &owner)) {
+		h.send(200, map[string]any{"canApprove": owner, "effect": p.Effect, "username": username})
+	}
 }
 
 // Serialize order changes and creation per owner.

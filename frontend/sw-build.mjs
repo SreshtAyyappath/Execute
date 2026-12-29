@@ -11,6 +11,25 @@ const files = [
 writeFileSync(
   "dist/sw.js",
   `
+self.addEventListener('push', event => {
+ event.waitUntil(Promise.all([self.registration.showNotification('Execute', {
+   body: 'A signup request is waiting for your approval.',
+   icon: '/icon-192.png', tag: 'signup-requests'
+ }), self.clients.matchAll({type:'window'}).then(windows => windows.forEach(win => win.postMessage('pending')))]))
+})
+self.addEventListener('notificationclick', event => {
+ event.notification.close()
+ event.waitUntil((async () => {
+   const windows = await self.clients.matchAll({type:'window'})
+   const win = windows.find(w => new URL(w.url).origin === self.location.origin)
+   if (win) {
+     await win.focus()
+     win.postMessage('approvals')
+   } else {
+     await self.clients.openWindow('/#approvals')
+   }
+ })())
+})
 const files=${JSON.stringify(files)}
 const version='execute-${Date.now()}'
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files))))
