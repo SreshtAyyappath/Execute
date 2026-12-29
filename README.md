@@ -6,6 +6,34 @@ Self-host one server and sign in on all your devices. The desktop packages requi
 
 A personal task list for laptop and phone. Active tasks stay until you complete or delete them. **Enter** saves, **Shift + Enter** adds a line, **N** focuses the composer and **/** searches the current tab. Swipe right on text or press its number to complete. Use **···** to edit, reorder, restore or delete. Reordering is disabled while filtering. Settings controls the completion effect. Undo is available for nine seconds and Completed retains the full history.
 
+## Install the terminal app
+
+Choose one installer for your system. Both connect to [hosted Execute](https://execute-nyfl.onrender.com).
+
+### Alpine Linux — apk
+
+```sh
+wget -qO- https://execute-nyfl.onrender.com/install.sh | sh -s -- --apk
+```
+
+### Linux and macOS — universal installer
+
+```sh
+curl -fsSL https://execute-nyfl.onrender.com/install.sh | sh
+```
+
+The universal installer places `execute` in `~/.local/bin`. Make sure that directory is on your `PATH`.
+
+### Launch Execute
+
+```sh
+execute
+```
+
+Sign in with your existing account or press **Tab** to sign up.
+
+[Windows downloads and other terminal packages](https://github.com/SreshtAyyappath/Execute/releases/tag/cli-v1.0.0)
+
 ## Start locally
 
 Use Bash, OpenSSL, Docker Engine and Docker Compose 2.24.4+ with access to Docker Hub, npm and the Go module proxy. Run from this directory.
