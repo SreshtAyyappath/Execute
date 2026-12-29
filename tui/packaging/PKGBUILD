@@ -1,0 +1,15 @@
+pkgname=execute-tui
+pkgver=${VERSION:?}
+pkgrel=1
+pkgdesc='Terminal client for Execute with offline task sync'
+arch=('x86_64')
+url='https://github.com/SreshtAyyappath/Execute'
+license=('custom')
+depends=('ca-certificates')
+options=('!strip' '!debug')
+source=('execute-linux-amd64')
+sha256sums=("${SHA256:?}")
+
+package() {
+    install -Dm755 "$srcdir/execute-linux-amd64" "$pkgdir/usr/bin/execute"
+}
