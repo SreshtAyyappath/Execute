@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import portrait from "./assets/salute.webp";
 
 import photo from "./assets/modiman.webp";
-import fightGif from "./assets/fight.gif";
 
 const randomDelay = () => 90_000 + Math.random() * 210_000;
 
@@ -21,7 +20,7 @@ export function useSurprisePreference() {
 
 export default function ModiMode({ completion }: { completion: number }) {
   const previous = useRef(completion);
-  const [variant, setVariant] = useState<"modi" | "bjp" | "photo" | "fight" | null>(null);
+  const [variant, setVariant] = useState<"modi" | "bjp" | "photo" | "salute" | null>(null);
 
   useEffect(() => {
     let timer: number;
@@ -43,7 +42,7 @@ export default function ModiMode({ completion }: { completion: number }) {
     }
     if (completion !== previous.current && !document.hidden && !document.querySelector("dialog[open]") &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setVariant("fight");
+      setVariant("salute");
     }
     schedule();
     previous.current = completion;
@@ -57,7 +56,7 @@ export default function ModiMode({ completion }: { completion: number }) {
   useEffect(() => {
     if (!variant) return;
     const dismiss = () => setVariant(null);
-    const timer = window.setTimeout(dismiss, variant === "fight" ? 1750 : 1400);
+    const timer = window.setTimeout(dismiss, variant === "salute" ? 1750 : 1400);
     window.addEventListener("keydown", dismiss);
     return () => {
       window.clearTimeout(timer);
@@ -69,8 +68,10 @@ export default function ModiMode({ completion }: { completion: number }) {
   return (
     <button key={completion} className={`surprise ${variant}`} onClick={() => setVariant(null)}
       aria-label="Dismiss surprise">
-      {variant === "fight" || variant === "photo" ? (
-        <img src={variant === "fight" ? fightGif : photo} alt="" />
+      {variant === "salute" ? (
+        <span className="completion-salute" style={{ backgroundImage: `url(${portrait})` }} />
+      ) : variant === "photo" ? (
+        <img src={photo} alt="" />
       ) : (
         <span className="surprise-art" style={{ backgroundImage: `url(${portrait})` }} />
       )}

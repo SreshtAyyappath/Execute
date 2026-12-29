@@ -3,11 +3,11 @@ package main
 import "strconv"
 
 type userSetting struct {
-	ID       int64  `json:"id,string"`
-	Username string `json:"username"`
-	Enabled  bool   `json:"enabled"`
-	Fight    bool   `json:"fight"`
-	Owner    bool   `json:"owner"`
+	ID               int64  `json:"id,string"`
+	Username         string `json:"username"`
+	Enabled          bool   `json:"enabled"`
+	CompletionSalute bool   `json:"completionSalute"`
+	Owner            bool   `json:"owner"`
 }
 
 func (h handler) users() {
@@ -22,7 +22,7 @@ func (h handler) users() {
 	users := []userSetting{}
 	for rows.Next() {
 		var u userSetting
-		if !h.check(rows.Scan(&u.ID, &u.Username, &u.Enabled, &u.Fight, &u.Owner)) {
+		if !h.check(rows.Scan(&u.ID, &u.Username, &u.Enabled, &u.CompletionSalute, &u.Owner)) {
 			return
 		}
 		users = append(users, u)
@@ -42,8 +42,8 @@ func (h handler) setModiMode() {
 		return
 	}
 	var input struct {
-		Enabled *bool `json:"enabled"`
-		Fight   bool  `json:"fight"`
+		Enabled          *bool `json:"enabled"`
+		CompletionSalute bool  `json:"completionSalute"`
 	}
 	if !h.read(&input) {
 		return
@@ -53,7 +53,7 @@ func (h handler) setModiMode() {
 		return
 	}
 	var enabled bool
-	if h.check(h.db.QueryRowContext(h.Context(), "UPDATE users SET modi_mode=$1, modi_fight=$3 WHERE id=$2 AND NOT can_approve RETURNING modi_mode", *input.Enabled, id, *input.Enabled && input.Fight).Scan(&enabled)) {
+	if h.check(h.db.QueryRowContext(h.Context(), "UPDATE users SET modi_mode=$1, modi_fight=$3 WHERE id=$2 AND NOT can_approve RETURNING modi_mode", *input.Enabled, id, *input.Enabled && input.CompletionSalute).Scan(&enabled)) {
 		h.send(200, map[string]bool{"enabled": enabled})
 	}
 }

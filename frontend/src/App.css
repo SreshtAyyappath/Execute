@@ -530,4 +530,18 @@ body:has(.approval-popup),
 .user-setting > div { flex-shrink: 0; }
 .user-setting button { width: 100%; }
 .surprise img { width: min(94vw, 85dvh, 620px); max-height: 94dvh; object-fit: contain; }
-.surprise.fight { animation-duration: 1.75s; }
+.surprise.salute { animation-duration: 1.75s; }
+.completion-salute {
+  width: min(94vw, 90dvh, 560px);
+  aspect-ratio: 1;
+  background-size: 300% 200%;
+  animation: raise-hand 600ms steps(1) forwards;
+}
+@keyframes raise-hand {
+  0% { background-position: 0 0; }
+  30% { background-position: 50% 0; }
+  47% { background-position: 100% 0; }
+  64% { background-position: 0 100%; }
+  81% { background-position: 50% 100%; }
+  100% { background-position: 100% 100%; }
+}

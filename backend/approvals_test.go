@@ -102,8 +102,8 @@ func TestApprovalLifecycle(t *testing.T) {
 	call("PUT", path, `{"enabled":true}`, friend, 403)
 	call("PUT", "users/"+strconv.FormatInt(list[0].ID, 10)+"/modi-mode", `{"enabled":true}`, owner, 404)
 	for _, value := range []string{"true", "false"} {
-		call("PUT", path, `{"fight":true,"enabled":`+value+"}", owner, 200)
-		if prefs := call("GET", "preferences", "", friend, 200).Body.String(); !strings.Contains(prefs, `"fight":`+value) || !strings.Contains(prefs, `"modiMode":`+value) {
+		call("PUT", path, `{"completionSalute":true,"enabled":`+value+"}", owner, 200)
+		if prefs := call("GET", "preferences", "", friend, 200).Body.String(); !strings.Contains(prefs, `"completionSalute":`+value) || !strings.Contains(prefs, `"modiMode":`+value) {
 			t.Fatal("toggle not reflected")
 		}
 	}

@@ -145,7 +145,7 @@ export default function App() {
   const [salute, setSalute] = useState(false);
   const finishSalute = useCallback(() => setSalute(false), []);
   const [owner, setOwner] = useState(false);
-  const [fight, setFight] = useState(false);
+  const [completionSalute, setCompletionSalute] = useState(false);
   const [completion, setCompletion] = useState(0);
   const [modiMode, setModiMode] = useState(false);
   const { muted, mute } = useSurprisePreference();
@@ -195,7 +195,7 @@ export default function App() {
     try {
       const [list, prefs] = await Promise.all([
         api<Task[]>("tasks"),
-        api<{ canApprove?: boolean; modiMode?: boolean; fight?: boolean; username: string; effect: Effect }>("preferences"),
+        api<{ canApprove?: boolean; modiMode?: boolean; completionSalute?: boolean; username: string; effect: Effect }>("preferences"),
       ]);
       if (n !== generation.current) return;
       setUndo((id) =>
@@ -209,7 +209,7 @@ export default function App() {
         setSalute(!!prefs.modiMode && !prefs.canApprove && !!prefs.username && prefs.username !== "sresht");
       }
       setOwner(!!prefs.canApprove);
-      setFight(!!prefs.fight);
+      setCompletionSalute(!!prefs.completionSalute);
       setModiMode(!!prefs.modiMode);
       setStatus("ready");
       setError("");
@@ -353,7 +353,7 @@ export default function App() {
         setRemoved(action === "complete" ? id : undefined);
         if (action === "complete") {
           setUndo(id);
-          if (fight && modiMode && !owner && !muted) setCompletion(n => n + 1);
+          if (completionSalute && modiMode && !owner && !muted) setCompletion(n => n + 1);
         } else if (undo === id) setUndo(undefined);
       },
     );
