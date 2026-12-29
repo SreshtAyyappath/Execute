@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -16,7 +17,7 @@ func approvalNotice() string {
 	if label == "" {
 		label = "the owner"
 	}
-	return "Your sign-up must be approved by " + label + ". Requests expire after 10 minutes."
+	return strings.ToUpper("Please wait. " + label + " will authenticate your sign-up.")
 }
 
 type signupRequest struct {
@@ -55,7 +56,7 @@ func (h handler) requestAccess(input credentials) {
 	h.notifyOwner()
 	// Older clients expect every successful signup to include a session.
 	if h.Request.Header.Get("X-Execute-Approval") != "1" {
-		h.fail(403, "Request sent. "+approvalNotice())
+		h.fail(403, "Request sent. "+approvalNotice()+" Expires in 10 minutes.")
 		return
 	}
 	h.send(http.StatusAccepted, map[string]bool{"pending": true})

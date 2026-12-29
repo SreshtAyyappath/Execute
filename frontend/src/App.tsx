@@ -1,13 +1,30 @@
 import Approvals from "./Approvals";
+import Campfire from "./Campfire";
+import { effects } from "./effects";
 import { warmCampfire } from "./fireAtlas";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import type { Task, Effect, Change } from "./types/task";
 import { api, Unauthorized } from "./api";
 import TaskRow from "./TaskRow";
 import CompletionPreview from "./CompletionPreview";
 import { useCompletionMotion } from "./useCompletionMotion";
 import "./App.css";
+
+function DancingNotice({ text }: { text: string }) {
+  let offset = 0;
+  return (
+    <strong aria-label={text}>
+      {text.split(" ").map((word, i) => (
+        <span className="dance-word" aria-hidden="true" key={i}>
+          {Array.from(word, (letter, j) => (
+            <span key={j} style={{ animationDelay: (offset++ * 10) + "ms" }}>{letter}</span>
+          ))}
+        </span>
+      ))}
+    </strong>
+  );
+}
 
 function Login({
   setup,
@@ -29,6 +46,46 @@ function Login({
   const [signup, setSignup] = useState(false);
   const [sent, setSent] = useState(false);
   const creating = setup || (registration && signup);
+  const [burn, setBurn] = useState(false);
+  const { reduced, override } = useCompletionMotion();
+  const animate = !reduced || override;
+  useEffect(() => {
+    if (!sent) return;
+    if (animate) warmCampfire();
+    const start = window.setTimeout(() => setBurn(true), 4000);
+    const finish = window.setTimeout(() => {
+      setBurn(false);
+      setSent(false);
+    }, 4000 + (animate ? 1650 : 1150));
+    return () => {
+      window.clearTimeout(start);
+      window.clearTimeout(finish);
+    };
+  }, [sent, animate]);
+
+  if (sent) {
+    return (
+      <section className="approval-popup" role="status">
+        <motion.div
+          key={burn ? "exit" : "enter"}
+          className={burn && animate ? "fire" : ""}
+          initial={burn ? { opacity: 1 } : animate ? { opacity: 0, scale: 0.95 } : false}
+          animate={burn
+            ? animate ? effects.fire : { opacity: 0, transition: { delay: 1, duration: 0.12 } }
+            : { opacity: 1, scale: 1 }}
+        >
+          <span>
+            {burn && !animate
+              ? <DancingNotice text={approvalNotice} />
+              : <strong>{approvalNotice}</strong>}
+            <br />
+            Request sent. It expires in 10 minutes.
+          </span>
+          {burn && animate && <Campfire />}
+        </motion.div>
+      </section>
+    );
+  }
   return (
     <form
       className="login"
@@ -46,8 +103,11 @@ function Login({
       }}
     >
       <h1>execute.</h1>
-      {sent && <p role="status">Request sent. {approvalNotice} Sign in once approved.</p>}
-      {creating && <p>{approval && signup ? approvalNotice : "Create your account to get started."}</p>}
+      {creating && (
+        <p>{approval && signup ? (
+          <><strong className="approval-notice">{approvalNotice}</strong><br />Requests expire after 10 minutes.</>
+        ) : "Create your account to get started."}</p>
+      )}
       <label>
         Username
         <input name="username" autoComplete="username" required />
@@ -90,6 +150,7 @@ function Login({
 export default function App() {
   const [approvalNotice, setApprovalNotice] = useState("");
   const [approval, setApproval] = useState(false);
+  const [username, setUsername] = useState("");
   const [owner, setOwner] = useState(false);
   const [registration, setRegistration] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -137,7 +198,7 @@ export default function App() {
     try {
       const [list, prefs] = await Promise.all([
         api<Task[]>("tasks"),
-        api<{ canApprove?: boolean; effect: Effect }>("preferences"),
+        api<{ canApprove?: boolean; username: string; effect: Effect }>("preferences"),
       ]);
       if (n !== generation.current) return;
       setUndo((id) =>
@@ -145,6 +206,7 @@ export default function App() {
       );
       setTasks(list);
       setEffect(prefs.effect);
+      setUsername(prefs.username);
       setOwner(!!prefs.canApprove);
       setStatus("ready");
       setError("");
@@ -354,7 +416,6 @@ export default function App() {
               </button>
             </div>
           </header>
-          {owner && <Approvals />}
           <nav>
             {["Active", "Completed"].map((name, i) => (
               <button
@@ -462,6 +523,8 @@ export default function App() {
               <strong>Settings</strong>
               <button onClick={() => settings.current?.close()}>Close</button>
             </div>
+            <p className="account-name">Signed in as <bdi>{username}</bdi></p>
+            {owner && <Approvals />}
             {alert && <p role="alert">{alert}</p>}
             <label>
               Completion effect
@@ -527,7 +590,7 @@ export default function App() {
       )}
       {alert ? (
         <aside role="alert">
-          {alert} {online && <button onClick={() => refresh()}>Refresh</button>}
+          {alert === approvalNotice ? <strong>{alert}</strong> : alert} {online && <button onClick={() => refresh()}>Refresh</button>}
         </aside>
       ) : (
         undo && (

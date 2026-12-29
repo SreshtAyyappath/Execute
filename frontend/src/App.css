@@ -355,3 +355,40 @@ aside button {
 .approvals p, .request small { color: var(--muted); }
 .request { margin: 16px 0; }
 .request small { display: block; margin-top: 6px; }
+
+.account-name { overflow-wrap: anywhere; }
+
+.approval-popup {
+  display: grid;
+  min-height: 70dvh;
+  place-items: center;
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.approval-popup > div { max-width: 360px; }
+.approval-popup strong, .approval-notice {
+  color: white;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.approval-popup strong { font-size: clamp(20px, 5.5vw, 26px); }
+.approval-popup .fire strong { color: inherit; }
+
+.dance-word {
+  display: inline-block;
+  white-space: nowrap;
+  margin-right: 0.24em;
+}
+.dance-word:last-child { margin-right: 0; }
+.dance-word > span {
+  display: inline-block;
+  animation: letter-flip 480ms ease-in-out both;
+}
+@keyframes letter-flip {
+  0% { transform: translateY(0) rotateX(0deg); }
+  40% { transform: translateY(-3px) rotateX(-180deg); }
+  68% { transform: translateY(1px) rotateX(-360deg); }
+  84% { transform: translateY(-2px) rotateX(-360deg); }
+  100% { transform: translateY(0) rotateX(-360deg); opacity: 0; }
+}

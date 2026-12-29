@@ -25,13 +25,23 @@ export default function Approvals() {
 
   useEffect(() => {
     const review = () => {
-      if (panel.current) panel.current.open = true;
-      void refresh();
+      const details = panel.current;
+      const dialog = details?.closest("dialog");
+      if (!dialog || !details) return;
+      if (!dialog.open) dialog.showModal();
+      if (details.open) void refresh();
+      else details.open = true;
+      dialog.scrollTop = 0;
     };
-    const visible = () => { if (!document.hidden) void refresh(); };
+    const visible = () => { if (!document.hidden && panel.current?.open && panel.current.closest("dialog")?.open) void refresh(); };
     const onMessage = (e: MessageEvent) => { if (e.data === "approvals") review(); else if (e.data === "pending") visible(); };
+    const onLink = () => { if (location.hash === "#approvals") review(); };
+    window.addEventListener("hashchange", onLink);
     if (location.hash === "#approvals") review();
-    else visible();
+    const dialog = panel.current?.closest("dialog");
+    const collapse = () => { if (!dialog?.open && panel.current) panel.current.open = false; };
+    dialog?.addEventListener("close", collapse);
+
 
     document.addEventListener("visibilitychange", visible);
     navigator.serviceWorker?.addEventListener("message", onMessage);
@@ -41,6 +51,8 @@ export default function Approvals() {
     }
     return () => {
 
+      window.removeEventListener("hashchange", onLink);
+      dialog?.removeEventListener("close", collapse);
       document.removeEventListener("visibilitychange", visible);
       navigator.serviceWorker?.removeEventListener("message", onMessage);
     };
@@ -97,8 +109,10 @@ export default function Approvals() {
   }
 
   return (
-    <details ref={panel} className="approvals" >
-      <summary>Signup requests · {items.length}</summary>
+    <details id="approvals" ref={panel} className="approvals" onToggle={e => {
+      if (e.currentTarget.open) void refresh();
+    }}>
+      <summary>Signup requests{items.length > 0 && ` · ${items.length}`}</summary>
       {items.length === 0 && <p>No pending requests.</p>}
       {items.map(item => (
         <div key={item.id} className="request">
