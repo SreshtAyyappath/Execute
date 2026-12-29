@@ -373,7 +373,6 @@ aside button {
   font-weight: 800;
 }
 .approval-popup strong { font-size: clamp(20px, 5.5vw, 26px); }
-.approval-popup .fire strong { color: inherit; }
 
 body:has(.approval-popup),
 .approval-popup, .approval-popup * {
@@ -383,7 +382,6 @@ body:has(.approval-popup),
   -webkit-user-select: none;
 }
 .approval-popup > div { position: relative; }
-.approval-popup .fire > span { display: block; }
 .signup-dancer {
   position: absolute;
   width: min(168px, 27dvh);
@@ -418,4 +416,28 @@ body:has(.approval-popup),
 }
 @media (max-height: 480px) {
   .signup-dancer { width: 19dvh; margin-left: -9.5dvh; bottom: 100%; }
+}
+
+.sign-in-salute {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+  cursor: none;
+  user-select: none;
+  caret-color: transparent;
+}
+.sign-in-salute > div {
+  position: relative;
+  width: min(94vw, 90dvh, 512px);
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+.sign-in-salute img {
+  position: absolute;
+  width: 300%;
+  height: 200%;
+  max-width: none;
+  pointer-events: none;
 }

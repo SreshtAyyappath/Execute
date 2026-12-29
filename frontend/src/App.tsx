@@ -1,6 +1,4 @@
 import Approvals from "./Approvals";
-import Campfire from "./Campfire";
-import { effects } from "./effects";
 import { warmCampfire } from "./fireAtlas";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -12,6 +10,7 @@ import { useCompletionMotion } from "./useCompletionMotion";
 import "./App.css";
 
 import SignupDance from "./SignupDance";
+import SignInSalute from "./SignInSalute";
 
 function Login({
   setup,
@@ -33,14 +32,11 @@ function Login({
   const [signup, setSignup] = useState(false);
   const [sent, setSent] = useState(false);
   const creating = setup || (registration && signup);
-  const [burn, setBurn] = useState(false);
-  const { reduced, override } = useCompletionMotion();
-  const animate = !reduced || override;
+  const [dancing, setDancing] = useState(false);
   useEffect(() => {
     if (!sent) return;
-    if (animate) warmCampfire();
     const dismiss = () => {
-      setBurn(false);
+      setDancing(false);
       setSent(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -48,35 +44,31 @@ function Login({
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", dismiss);
-    const start = window.setTimeout(() => setBurn(true), 4000);
-    const finish = window.setTimeout(dismiss, 4000 + (animate ? 1650 : 2980));
+    const start = window.setTimeout(() => setDancing(true), 4000);
+    const finish = window.setTimeout(dismiss, 4000 + 2980);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", dismiss);
       window.clearTimeout(start);
       window.clearTimeout(finish);
     };
-  }, [sent, animate]);
+  }, [sent]);
 
   if (sent) {
     return (
       <section className="approval-popup" role="status">
         <motion.div
-          key={burn ? "exit" : "enter"}
-          className={burn && animate ? "fire" : ""}
-          initial={burn ? { opacity: 1 } : animate ? { opacity: 0, scale: 0.95 } : false}
-          animate={burn
-            ? animate ? effects.fire : { opacity: 0, transition: { delay: 2.7, duration: 0.22 } }
-            : { opacity: 1, scale: 1 }}
+          key={dancing ? "exit" : "enter"}
+          initial={{ opacity: 1 }}
+          animate={dancing ? { opacity: 0, transition: { delay: 2.7, duration: 0.22 } } : { opacity: 1 }}
         >
           <span>
-            {burn && !animate
+            {dancing
               ? <SignupDance text={approvalNotice} />
               : <strong>{approvalNotice}</strong>}
             <br />
             Request sent. It expires in 10 minutes.
           </span>
-          {burn && animate && <Campfire bonfire />}
         </motion.div>
       </section>
     );
@@ -147,6 +139,9 @@ export default function App() {
   const [approvalNotice, setApprovalNotice] = useState("");
   const [approval, setApproval] = useState(false);
   const [username, setUsername] = useState("");
+  const signedIn = useRef(false);
+  const [salute, setSalute] = useState(false);
+  const finishSalute = useCallback(() => setSalute(false), []);
   const [owner, setOwner] = useState(false);
   const [registration, setRegistration] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -203,12 +198,18 @@ export default function App() {
       setTasks(list);
       setEffect(prefs.effect);
       setUsername(prefs.username);
+      if (signedIn.current) {
+        signedIn.current = false;
+        setSalute(!!prefs.username && prefs.username !== "sresht");
+      }
       setOwner(!!prefs.canApprove);
       setStatus("ready");
       setError("");
     } catch (err) {
       if (n !== generation.current) return;
       if (!(err instanceof Unauthorized)) return failure(err);
+      signedIn.current = false;
+      setSalute(false);
       setTasks([]);
       setUndo(undefined);
       try {
@@ -367,12 +368,14 @@ export default function App() {
           submit={(data, signup) =>
             mutate(
               () => api(signup ? "signup" : status, "POST", Object.fromEntries(data)),
-              undefined, !(signup && approval),
+              () => { signedIn.current = !signup && status === "login"; },
+              !(signup && approval),
             )
           }
         />
       )}
-      {status === "ready" && (
+      {status === "ready" && salute && <SignInSalute onFinish={finishSalute} />}
+      {status === "ready" && !salute && (
         <>
           <header className="line">
             <h1>execute.</h1>
