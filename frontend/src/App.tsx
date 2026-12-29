@@ -76,7 +76,7 @@ function Login({
             <br />
             Request sent. It expires in 10 minutes.
           </span>
-          {burn && animate && <Campfire simultaneous />}
+          {burn && animate && <Campfire bonfire />}
         </motion.div>
       </section>
     );
