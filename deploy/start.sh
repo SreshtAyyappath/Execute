@@ -3,6 +3,7 @@ set -eu
 export ORIGIN="${RENDER_EXTERNAL_URL:?missing Render URL}"
 export SITE=":${PORT:-10000}"
 export LISTEN=127.0.0.1:8080 API_UPSTREAM=127.0.0.1:8080
+export EXECUTE_PUBLIC_SIGNUP="${EXECUTE_PUBLIC_SIGNUP:-1}"
 execute migrate
 execute &
 api=$!

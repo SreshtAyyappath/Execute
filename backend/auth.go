@@ -11,14 +11,19 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
 )
 
 type api struct {
-	db       *sql.DB
-	secure   bool
+	db                      *sql.DB
+	secure                  bool
+	registration            bool
+	loginLimit, signupLimit attemptLimit
+}
+type attemptLimit struct {
 	mu       sync.Mutex
 	window   time.Time
 	attempts int
@@ -64,7 +69,7 @@ func (h handler) read(v any) bool {
 	return true
 }
 func digest(s string) []byte { b := sha256.Sum256([]byte(s)); return b[:] }
-func (a *api) allow() bool {
+func (a *attemptLimit) allow() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if time.Since(a.window) >= time.Minute {
@@ -85,17 +90,29 @@ func (h handler) setupStatus() {
 	if !h.secure && !h.check(h.db.QueryRowContext(h.Context(), "SELECT NOT EXISTS(SELECT FROM users)").Scan(&available)) {
 		return
 	}
-	h.send(200, map[string]bool{"available": available})
+	h.send(200, map[string]bool{"available": available, "registration": h.registration})
 }
 
 // Only HTTP loopback origins are accepted without TLS by the server configuration.
-// Internet-facing deployments provision the owner via the CLI.
+// Public registration is a separate opt-in endpoint.
 func (h handler) setup() {
 	if h.secure {
 		h.fail(403, "Browser setup is local only")
 		return
 	}
-	if !h.allow() {
+	h.createAccount(true)
+}
+
+func (h handler) signup() {
+	if !h.registration {
+		h.fail(403, "Registration is closed.")
+		return
+	}
+	h.createAccount(false)
+}
+
+func (h handler) createAccount(firstOnly bool) {
+	if !h.signupLimit.allow() {
 		h.fail(429, "Too many attempts. Retry in a minute.")
 		return
 	}
@@ -117,16 +134,22 @@ func (h handler) setup() {
 		return
 	}
 	defer tx.Rollback()
-	// Serialize competing setup requests and CLI inserts before checking emptiness.
-	_, err = tx.ExecContext(ctx, "LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")
-	if !h.check(err) {
-		return
+	if firstOnly {
+		// Serialize competing setup requests and CLI inserts before checking emptiness.
+		_, err = tx.ExecContext(ctx, "LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")
+		if !h.check(err) {
+			return
+		}
 	}
 	var id int64
 	err = tx.QueryRowContext(ctx, `INSERT INTO users(username,password_hash)
- SELECT $1,crypt($2,gen_salt('bf',12)) WHERE NOT EXISTS (SELECT FROM users) RETURNING id`, input.Username, input.Password).Scan(&id)
+ SELECT $1,crypt($2,gen_salt('bf',12)) WHERE NOT $3 OR NOT EXISTS (SELECT FROM users) ON CONFLICT (username) DO NOTHING RETURNING id`, input.Username, input.Password, firstOnly).Scan(&id)
 	if err == sql.ErrNoRows {
-		h.fail(409, "Account already created. Please sign in.")
+		if firstOnly {
+			h.fail(409, "Account already created. Please sign in.")
+		} else {
+			h.fail(409, "That username is taken. Choose another or sign in.")
+		}
 		return
 	}
 	if !h.check(err) {
@@ -144,7 +167,7 @@ func (h handler) setup() {
 const insertSession = "INSERT INTO sessions VALUES($1,$2,now()+interval '30 days')"
 
 func (h handler) login() {
-	if !h.allow() {
+	if !h.loginLimit.allow() {
 		h.fail(429, "Too many attempts. Retry in a minute.")
 		return
 	}
@@ -179,7 +202,7 @@ func (h handler) login() {
 }
 func randomBytes() []byte { b := make([]byte, 32); rand.Read(b); return b }
 func routes(db *sql.DB, origin string) http.Handler {
-	a := &api{db: db, secure: strings.HasPrefix(origin, "https://")}
+	a := &api{db: db, registration: os.Getenv("EXECUTE_PUBLIC_SIGNUP") == "1", secure: strings.HasPrefix(origin, "https://")}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		var ok bool
@@ -190,9 +213,10 @@ func routes(db *sql.DB, origin string) http.Handler {
 		}
 	})
 	for pattern, action := range map[string]func(handler){
-		"POST /api/login": handler.login,
-		"GET /api/setup":  handler.setupStatus,
-		"POST /api/setup": handler.setup,
+		"POST /api/login":  handler.login,
+		"POST /api/signup": handler.signup,
+		"GET /api/setup":   handler.setupStatus,
+		"POST /api/setup":  handler.setup,
 		"POST /api/logout": func(h handler) {
 			c, _ := h.Cookie("execute")
 			_, e := db.ExecContext(h.Context(), "DELETE FROM sessions WHERE token=$1", digest(c.Value))
@@ -208,7 +232,7 @@ func routes(db *sql.DB, origin string) http.Handler {
 	} {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			h := handler{w, r, a, 0}
-			if pattern != "POST /api/login" && pattern != "GET /api/setup" && pattern != "POST /api/setup" {
+			if pattern != "POST /api/signup" && pattern != "POST /api/login" && pattern != "GET /api/setup" && pattern != "POST /api/setup" {
 				c, e := r.Cookie("execute")
 				if e != nil {
 					h.fail(401, "Sign in required")

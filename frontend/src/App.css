@@ -309,6 +309,9 @@ aside button {
 .login small {
   margin: -14px 0 18px;
 }
+.login button + button {
+  margin-left: 24px;
+}
 .login button {
   font-weight: 550;
 }

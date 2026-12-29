@@ -10,23 +10,29 @@ import "./App.css";
 
 function Login({
   setup,
+  registration,
+  clearError,
   submit,
   busy,
 }: {
   setup: boolean;
-  submit: (data: FormData) => void;
+  registration: boolean;
+  clearError: () => void;
+  submit: (data: FormData, signup: boolean) => void;
   busy: boolean;
 }) {
+  const [signup, setSignup] = useState(false);
+  const creating = setup || (registration && signup);
   return (
     <form
       className="login"
       onSubmit={(e) => {
         e.preventDefault();
-        submit(new FormData(e.currentTarget));
+        submit(new FormData(e.currentTarget), creating && !setup);
       }}
     >
       <h1>execute.</h1>
-      {setup && <p>Create your account to get started.</p>}
+      {creating && <p>Create your account to get started.</p>}
       <label>
         Username
         <input name="username" autoComplete="username" required />
@@ -36,24 +42,37 @@ function Login({
         <input
           type="password"
           name="password"
-          autoComplete={setup ? "new-password" : "current-password"}
-          aria-describedby={setup ? "password-help" : undefined}
+          autoComplete={creating ? "new-password" : "current-password"}
+          aria-describedby={creating ? "password-help" : undefined}
           required
         />
       </label>
-      {setup && (
+      {creating && (
         <small id="password-help">
           12–72 bytes. Most letters count as one byte.
         </small>
       )}
       <button className="primary" disabled={busy}>
-        {setup ? "Create account" : "Sign in"}
+        {creating ? "Create account" : "Sign in"}
       </button>
+      {registration && !setup && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            clearError();
+            setSignup(!signup);
+          }}
+        >
+          {signup ? "Back to sign in" : "Sign up"}
+        </button>
+      )}
     </form>
   );
 }
 
 export default function App() {
+  const [registration, setRegistration] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [effect, setEffect] = useState<Effect>("strike");
   const { reduced, override, setAllowed } = useCompletionMotion();
@@ -115,8 +134,12 @@ export default function App() {
       setTasks([]);
       setUndo(undefined);
       try {
-        const { available } = await api<{ available: boolean }>("setup");
+        const { available, registration } = await api<{
+          available: boolean;
+          registration?: boolean;
+        }>("setup");
         if (n !== generation.current) return;
+        setRegistration(!!registration);
         setStatus(available ? "setup" : "login");
         setError("");
       } catch (error) {
@@ -255,8 +278,12 @@ export default function App() {
         <Login
           setup={status === "setup"}
           busy={busy}
-          submit={(data) =>
-            mutate(() => api(status, "POST", Object.fromEntries(data)))
+          registration={registration}
+          clearError={() => setError("")}
+          submit={(data, signup) =>
+            mutate(() =>
+              api(signup ? "signup" : status, "POST", Object.fromEntries(data)),
+            )
           }
         />
       )}
@@ -462,7 +489,6 @@ export default function App() {
                     setUndo(undefined);
                     setHistory(false);
                   },
-                  false,
                 )
               }
             >
