@@ -441,3 +441,93 @@ body:has(.approval-popup),
   max-width: none;
   pointer-events: none;
 }
+
+.user-list { margin: 12px 0; font-size: 15px; }
+.user-list summary { padding: 12px 0; cursor: pointer; }
+.user-list p, .user-list small { color: var(--muted); }
+.user-setting, .user-setting button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+.user-setting bdi { overflow-wrap: anywhere; }
+.user-setting button { flex-shrink: 0; font-size: 14px; }
+.user-setting button span {
+  display: block;
+  width: 34px;
+  border-radius: 12px;
+  background: #444;
+  padding: 3px;
+}
+.user-setting button span::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+}
+.user-setting button[aria-checked=true] { color: white; }
+.user-setting button[aria-checked=true] span { background: #fff; }
+.user-setting button[aria-checked=true] span::after {
+  background: #111;
+  transform: translateX(14px);
+}
+.surprise {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  animation: surprise-out 1.4s both;
+}
+.surprise-art {
+  width: min(96vw, 90dvh, 720px);
+  aspect-ratio: 1;
+  background-size: 600% 400%;
+  background-position: 10% 0;
+  background-repeat: no-repeat;
+  mask-image: radial-gradient(ellipse, black 48%, transparent 71%);
+}
+.bjp .surprise-art {
+  background-size: 780% 520%;
+  background-position: 11.76% 29%;
+  transform: translateY(-8%);
+}
+.bjp strong {
+  position: absolute;
+  top: 69%;
+  color: #ff9138;
+  font-size: clamp(52px, 14vmin, 132px);
+  font-weight: 900;
+  letter-spacing: -.06em;
+  transform: rotate(-7deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .surprise-art { animation: surprise-zoom 310ms cubic-bezier(.1,.8,.2,1) both; }
+  .bjp .surprise-art { animation-name: surprise-twist; }
+}
+@keyframes surprise-zoom {
+  from { scale: .24; }
+  65% { scale: 1.18; }
+  to { scale: 1; }
+}
+@keyframes surprise-twist {
+  from { scale: .35; rotate: -26deg; }
+  70% { scale: 1.12; rotate: 5deg; }
+  to { scale: 1; rotate: 0deg; }
+}
+@keyframes surprise-out {
+  0%, 81% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.user-setting > div { flex-shrink: 0; }
+.user-setting button { width: 100%; }
+.surprise img { width: min(94vw, 85dvh, 620px); max-height: 94dvh; object-fit: contain; }
+.surprise.fight { animation-duration: 1.75s; }

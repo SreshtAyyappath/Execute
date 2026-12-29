@@ -91,6 +91,22 @@ func TestApprovalLifecycle(t *testing.T) {
 	call("GET", "approvals", "", friend, 403)
 	call("POST", third+"approve", "", friend, 403)
 	call("GET", "approvals/push", "", friend, 403)
+	call("GET", "users", "", nil, 401)
+	call("GET", "users", "", friend, 403)
+	var list []userSetting
+	data := call("GET", "users", "", owner, 200).Body.Bytes()
+	if err := json.Unmarshal(data, &list); err != nil || len(list) != 2 || !list[0].Owner || list[1].Username != username || list[1].Enabled || strings.Contains(string(data), "password") {
+		t.Fatal("unexpected user list")
+	}
+	path := "users/" + strconv.FormatInt(list[1].ID, 10) + "/modi-mode"
+	call("PUT", path, `{"enabled":true}`, friend, 403)
+	call("PUT", "users/"+strconv.FormatInt(list[0].ID, 10)+"/modi-mode", `{"enabled":true}`, owner, 404)
+	for _, value := range []string{"true", "false"} {
+		call("PUT", path, `{"fight":true,"enabled":`+value+"}", owner, 200)
+		if prefs := call("GET", "preferences", "", friend, 200).Body.String(); !strings.Contains(prefs, `"fight":`+value) || !strings.Contains(prefs, `"modiMode":`+value) {
+			t.Fatal("toggle not reflected")
+		}
+	}
 	var expired int64
 	if err := db.QueryRow("INSERT INTO signup_requests(username,password_hash,expires_at) VALUES($1,'expired',now()) RETURNING id", username).Scan(&expired); err != nil {
 		t.Fatal(err)

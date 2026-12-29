@@ -237,6 +237,8 @@ func routes(db *sql.DB, origin string) http.Handler {
 		}
 	})
 	for pattern, action := range map[string]func(handler){
+		"GET /api/users":                      handler.users,
+		"PUT /api/users/{id}/modi-mode":       handler.setModiMode,
 		"GET /api/approvals":                  handler.approvals,
 		"POST /api/approvals/{id}/{decision}": handler.approvals,
 		"GET /api/approvals/push":             handler.approvals,

@@ -1,3 +1,5 @@
+import Users from "./Users";
+import ModiMode, { useSurprisePreference } from "./ModiMode";
 import Approvals from "./Approvals";
 import { warmCampfire } from "./fireAtlas";
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -143,6 +145,10 @@ export default function App() {
   const [salute, setSalute] = useState(false);
   const finishSalute = useCallback(() => setSalute(false), []);
   const [owner, setOwner] = useState(false);
+  const [fight, setFight] = useState(false);
+  const [completion, setCompletion] = useState(0);
+  const [modiMode, setModiMode] = useState(false);
+  const { muted, mute } = useSurprisePreference();
   const [registration, setRegistration] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [effect, setEffect] = useState<Effect>("strike");
@@ -189,7 +195,7 @@ export default function App() {
     try {
       const [list, prefs] = await Promise.all([
         api<Task[]>("tasks"),
-        api<{ canApprove?: boolean; username: string; effect: Effect }>("preferences"),
+        api<{ canApprove?: boolean; modiMode?: boolean; fight?: boolean; username: string; effect: Effect }>("preferences"),
       ]);
       if (n !== generation.current) return;
       setUndo((id) =>
@@ -203,6 +209,8 @@ export default function App() {
         setSalute(!!prefs.username && prefs.username !== "sresht");
       }
       setOwner(!!prefs.canApprove);
+      setFight(!!prefs.fight);
+      setModiMode(!!prefs.modiMode);
       setStatus("ready");
       setError("");
     } catch (err) {
@@ -343,8 +351,10 @@ export default function App() {
         ),
       () => {
         setRemoved(action === "complete" ? id : undefined);
-        if (action === "complete") setUndo(id);
-        else if (undo === id) setUndo(undefined);
+        if (action === "complete") {
+          setUndo(id);
+          if (fight && modiMode && !owner && !muted) setCompletion(n => n + 1);
+        } else if (undo === id) setUndo(undefined);
       },
     );
   }
@@ -377,6 +387,7 @@ export default function App() {
       {status === "ready" && salute && <SignInSalute onFinish={finishSalute} />}
       {status === "ready" && !salute && (
         <>
+          {modiMode && !muted && !owner && <ModiMode completion={completion} />}
           <header className="line">
             <h1>execute.</h1>
             <div>
@@ -524,6 +535,13 @@ export default function App() {
             </div>
             <p className="account-name">Signed in as <bdi>{username}</bdi></p>
             {owner && <Approvals />}
+            {owner && <Users />}
+            {modiMode && !owner && (
+              <label className="motion-choice">
+                <input type="checkbox" checked={muted} onChange={e => mute(e.target.checked)} />
+                Disable surprises on this device
+              </label>
+            )}
             {alert && <p role="alert">{alert}</p>}
             <label>
               Completion effect

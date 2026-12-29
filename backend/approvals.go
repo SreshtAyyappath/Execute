@@ -62,13 +62,20 @@ func (h handler) requestAccess(input credentials) {
 	h.send(http.StatusAccepted, map[string]bool{"pending": true})
 }
 
-func (h handler) approvals() {
+func (h handler) requireOwner() bool {
 	var owner bool
 	if !h.check(h.db.QueryRowContext(h.Context(), "SELECT can_approve FROM users WHERE id=$1", h.uid).Scan(&owner)) {
-		return
+		return false
 	}
 	if !owner {
 		h.fail(403, "Owner access required")
+		return false
+	}
+	return true
+}
+
+func (h handler) approvals() {
+	if !h.requireOwner() {
 		return
 	}
 	if h.URL.Path == "/api/approvals/push" {
