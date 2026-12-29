@@ -10,7 +10,16 @@ cp "$here/PKGBUILD" "$out/execute-linux-amd64" "$tmp/arch/"
 (
  cd "$tmp/arch"
  export SHA256=$(sha256sum execute-linux-amd64 | cut -d' ' -f1)
- makepkg --nodeps --noconfirm
+ if command -v makepkg >/dev/null; then
+   makepkg --nodeps --noconfirm
+ else
+   docker run --rm -e VERSION -e SHA256 -v "$PWD:/work" archlinux:base-devel bash -ec '
+     useradd -m builder
+     cp /work/{PKGBUILD,execute-linux-amd64} /home/builder/
+     cd /home/builder
+     runuser -u builder -- makepkg --nodeps --noconfirm
+     cp *.pkg.tar.zst /work/'
+ fi
  cp *.pkg.tar.zst "$out/"
 )
 # Isolate the signing key to this release. Never upload the private key.

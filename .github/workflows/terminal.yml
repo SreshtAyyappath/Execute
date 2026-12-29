@@ -1,0 +1,42 @@
+name: Publish terminal
+on:
+  push:
+    tags: ['cli-v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tui/go.mod
+          cache-dependency-path: tui/go.sum
+      - name: Test and build
+        working-directory: tui
+        run: |
+          version=${GITHUB_REF_NAME#cli-v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          CGO_ENABLED=0 go test ./...
+          out="$RUNNER_TEMP/artifacts"
+          bash packaging/build.sh "$out" "$version"
+          bash packaging/packages.sh "$out" "$version"
+          sh packaging/installer.sh "$out" "$version"
+          (cd "$out" && sha256sum -c SHA256SUMS)
+          docker run --rm -v "$out:/pkg:ro" archlinux:base sh -ec '
+            pacman -U --noconfirm /pkg/*.pkg.tar.zst
+            execute --version'
+          docker run --rm -v "$out:/pkg:ro" node:22-alpine sh -ec '
+            mkdir /keys
+            cp /pkg/*.pub /keys
+            apk --keys-dir /keys --repositories-file /dev/null add --no-network /pkg/*x86_64.apk
+            execute --version'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
+            --title "Execute Terminal ${GITHUB_REF_NAME#cli-v}" \
+            --notes "Download install.sh and run sh install.sh, sh install.sh --apk or sh install.sh --pacman." \
+            "$RUNNER_TEMP"/artifacts/*
