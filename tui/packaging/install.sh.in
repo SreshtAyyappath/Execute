@@ -4,10 +4,12 @@ version="@VERSION@"
 base="https://github.com/SreshtAyyappath/Execute/releases/download/cli-v$version"
 fail() { echo "$*" >&2; exit 1; }
 case $(uname -m) in
+  i386|i486|i586|i686) arch=386; apkarch=x86 ;;
   x86_64|amd64) arch=amd64; apkarch=x86_64 ;;
   arm64|aarch64) arch=arm64; apkarch=aarch64 ;;
   *) fail "Unsupported architecture" ;;
 esac
+if [ "$arch" = 386 ] && [ "$(uname -s)" != Linux ]; then fail "32-bit x86 requires Linux"; fi
 case $(uname -s) in
   Linux) os=linux ;;
   Darwin) os=darwin ;;
@@ -38,6 +40,12 @@ admin() {
   elif command -v doas >/dev/null; then doas "$@"
   else fail "Package installation needs root. Run without flags for a user install."; fi
 }
+# Older Alpine releases cannot read apk-tools 3 packages.
+if [ "${1:-user}" = --apk ] && [ "$arch" = 386 ] && command -v apk >/dev/null; then
+  case $(apk --version) in
+    *"apk-tools 2."*) echo "Using standalone binary for apk-tools 2."; set -- user ;;
+  esac
+fi
 case ${1:-user} in
   --pacman)
     command -v pacman >/dev/null && [ "$arch" = amd64 ] || fail "Requires x86_64 Arch Linux"

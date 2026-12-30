@@ -25,7 +25,7 @@ cp "$here/PKGBUILD" "$out/execute-linux-amd64" "$tmp/arch/"
 # Isolate the signing key to this release. Never upload the private key.
 openssl genrsa -out "$tmp/execute.rsa" 3072 2>/dev/null
 openssl rsa -in "$tmp/execute.rsa" -pubout -out "$out/execute.rsa.pub"
-for pair in amd64:x86_64 arm64:aarch64; do
+for pair in 386:x86 amd64:x86_64 arm64:aarch64; do
   arch=${pair#*:}
   install -Dm755 "$out/execute-linux-${pair%:*}" "$tmp/root/usr/bin/execute"
   file="execute-tui-$VERSION-r0-$arch.apk"

@@ -24,6 +24,12 @@ jobs:
           bash packaging/packages.sh "$out" "$version"
           sh packaging/installer.sh "$out" "$version"
           (cd "$out" && sha256sum -c SHA256SUMS)
+          sh packaging/test-installer.sh "$out"
+          docker run --rm -v "$out:/pkg:ro" node:22-alpine sh -ec '
+            mkdir /keys
+            cp /pkg/*.pub /keys
+            apk --arch x86 --root /x86 --initdb --keys-dir /keys --repositories-file /dev/null add --no-network /pkg/*-x86.apk
+            cmp /x86/usr/bin/execute /pkg/execute-linux-386'
           docker run --rm -v "$out:/pkg:ro" archlinux:base sh -ec '
             pacman -U --noconfirm /pkg/*.pkg.tar.zst
             execute --version'

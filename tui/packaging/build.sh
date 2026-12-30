@@ -5,6 +5,8 @@ out=${1:?provide an absolute artifact directory}
 version=${2:?provide a release version}
 mkdir -p "$out"
 export CGO_ENABLED=0
+# Avoid requiring SSE2 on 32-bit x86 emulators.
+export GO386=softfloat
 build_target() {
  local target=$1 suffix=""
  [[ $target != windows-* ]] || suffix=".exe"
@@ -14,4 +16,4 @@ build_target() {
 }
 export out version
 export -f build_target
-printf '%s\n' {linux,darwin,windows}-{amd64,arm64} | xargs -P 2 -n1 bash -c 'build_target "$1"' _
+printf '%s\n' linux-386 {linux,darwin,windows}-{amd64,arm64} | xargs -P 2 -n1 bash -c 'build_target "$1"' _
