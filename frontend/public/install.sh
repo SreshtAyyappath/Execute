@@ -1,13 +1,15 @@
 #!/bin/sh
 set -eu
-version="1.0.0"
+version="1.0.1"
 base="https://github.com/SreshtAyyappath/Execute/releases/download/cli-v$version"
 fail() { echo "$*" >&2; exit 1; }
 case $(uname -m) in
+  i386|i486|i586|i686) arch=386; apkarch=x86 ;;
   x86_64|amd64) arch=amd64; apkarch=x86_64 ;;
   arm64|aarch64) arch=arm64; apkarch=aarch64 ;;
   *) fail "Unsupported architecture" ;;
 esac
+if [ "$arch" = 386 ] && [ "$(uname -s)" != Linux ]; then fail "32-bit x86 requires Linux"; fi
 case $(uname -s) in
   Linux) os=linux ;;
   Darwin) os=darwin ;;
@@ -16,16 +18,18 @@ esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cat > "$tmp/SHA256SUMS" <<'SUMS'
-1a9cad77c98432c412718b022806c1003df80e058be8692605a05b852127992e  execute-darwin-amd64
-cd0bb74f0c2e318d5bfcebe7b105959b5f630260f2c8b41eabb9d7cfd3356993  execute-darwin-arm64
-9f3922a410aa16b9ec8ca6282f785f7e043b8418fa604c94ed1ed7f1eb1e101a  execute-linux-amd64
-82f6cdb053804ca7f70ec4e10372c084b701c00e76753ee1d35f02c572553781  execute-linux-arm64
-41320ef64c1a6d22b58e597f7c59b4020957fb95a60e3f2b4e7a3027eb82f1db  execute-tui-1.0.0-1-x86_64.pkg.tar.zst
-04550028cb3884976228dfa8cb244410902a1748e0c43774854bee3eb3a54f00  execute-tui-1.0.0-r0-aarch64.apk
-25eb89822d584a1bec8a4eb053aa376fa0c9c005470bce5d100bdde653f9a21a  execute-tui-1.0.0-r0-x86_64.apk
-8a3d15961c93e46ee68bc4e08b2d8a319277977768631f62efe705854fa1dade  execute-windows-amd64.exe
-adb27c7615f002d3e5a32be582ad32a477d9dd680335f9bd166951549a45c04b  execute-windows-arm64.exe
-a5395593353762500a02b43f9c748e7c8b07235a64aba255847371a17fedec10  execute.rsa.pub
+2093062c70af7436ccfa5edc3a71dcc4296d77c7a88010681a5286c012515c01  execute-darwin-amd64
+2d80af9603306b40b753c57c31669b589e9e4bae721f3a6ab7617e9dfce30aca  execute-darwin-arm64
+cc363154fd40873b259430b44e9f70bdf65224c4713cba642d971d63a80a3d7d  execute-linux-386
+74609a85774052d1ee58701e1493f73010d8b1dc336d1d8fcaded1f3c1c99e61  execute-linux-amd64
+6d7a514f1f04ce8c99dfb25863188edf5ee063e956421390cc136c74be8b5f8c  execute-linux-arm64
+9e8e9031133ba7c090ac3177137a5971c88e076b47a58defce65b6ecc235dd62  execute-tui-1.0.1-1-x86_64.pkg.tar.zst
+ff2d60772c3acfe0a18f3e788d8b6c59792fdf1e248388895cf96e0a9898db00  execute-tui-1.0.1-r0-aarch64.apk
+cdf0dd67ceff82c786fd68deeef0dbd413450a0c7c518def6ed89f390c5204d8  execute-tui-1.0.1-r0-x86.apk
+36b3e0cea0c984760532578762fbebc8e5e74b541706240c57d0b38df4fc0881  execute-tui-1.0.1-r0-x86_64.apk
+560645e02136894f90c0dd0bd5f409d497884bd72c4947fd9e1ace4e2182ec44  execute-windows-amd64.exe
+4f10f951d4a683f70888ebd8e1e7923cecce5eca46bcc8af7247f74f9d048b2b  execute-windows-arm64.exe
+8935a94f57551e7b1e6b55967c2e13b26d78cfa68523f58c7cc932c0de0a7107  execute.rsa.pub
 SUMS
 fetch() {
   if command -v curl >/dev/null; then
@@ -47,6 +51,12 @@ admin() {
   elif command -v doas >/dev/null; then doas "$@"
   else fail "Package installation needs root. Run without flags for a user install."; fi
 }
+# Older Alpine releases cannot read apk-tools 3 packages.
+if [ "${1:-user}" = --apk ] && [ "$arch" = 386 ] && command -v apk >/dev/null; then
+  case $(apk --version) in
+    *"apk-tools 2."*) echo "Using standalone binary for apk-tools 2."; set -- user ;;
+  esac
+fi
 case ${1:-user} in
   --pacman)
     command -v pacman >/dev/null && [ "$arch" = amd64 ] || fail "Requires x86_64 Arch Linux"
