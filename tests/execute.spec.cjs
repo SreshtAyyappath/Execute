@@ -278,9 +278,9 @@ test("habit task completion, heatmap and undo", async ({page}) => {
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await article.locator('[data-status="Due"]').click();
   await expect(article.locator("[aria-live]")).toContainText("Due");
-  await page.getByLabel("Previous year").click();
+  await page.getByLabel("Previous month").click();
   await expect(article.locator('[data-status="Due"]')).toHaveCount(0);
-  await page.getByLabel("Next year").click();
+  await page.getByLabel("Next month").click();
   await page.getByRole("button",{name:/Active/}).click();
   await page.locator("li").filter({hasText:"Read ten pages"}).locator(".number").click();
   await expect(page.getByText("Undo")).toBeVisible();
@@ -330,4 +330,26 @@ test("rolling heatmap shows December in January and keeps month labels clear",as
     })).toBe(true);
 
   }
+  await page.getByLabel("Previous month").click();
+  await expect(page.getByText("Dec 2026", {exact:true})).toBeVisible();
+  await expect(calendar.locator("button").last()).toHaveAttribute("aria-label", /2026-12-05/);
+  await page.getByRole("button",{name:"Today",exact:true}).click();
+  await expect(page.getByLabel("Next month")).toBeDisabled();
+});
+
+test("monthly navigation clamps leap February without drifting",async ({page})=>{
+  await login(page);
+  await page.route("**/api/habits",route=>route.fulfill({json:[{
+    id:"1",title:"Test",zone:"UTC",rule:"daily",state:"active",days:{},
+    start:"2024-01-01",today:"2024-03-31",current:0,longest:0,percent:0
+  }]}));
+  await page.getByRole("button",{name:"Habits",exact:true}).click();
+  const last=page.locator(".habit-grid button").last();
+  await expect(last).toHaveAttribute("aria-label", /2024-04-06/);
+  for(const date of ["2024-03-02","2024-02-03"]){
+    await page.getByLabel("Previous month").click();
+    await expect(last).toHaveAttribute("aria-label",new RegExp(date));
+  }
+  await page.getByLabel("Next month").click();
+  await expect(last).toHaveAttribute("aria-label", /2024-03-02/);
 });

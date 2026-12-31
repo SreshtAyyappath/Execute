@@ -18,8 +18,8 @@
   margin: 6px 0;
   font-size: 12px;
 }
-.habits [aria-label$="year"] {
-  width: 40px;
+.habits [aria-label$="month"] {
+  width: clamp(28px, 9vw, 40px);
 }
 .habit-editor {
   display: grid;

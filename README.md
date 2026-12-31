@@ -152,4 +152,4 @@ Open **Habits** to set a start date, recurrence and time zone. The zone defaults
 - A backdated start counts past scheduled dates as missed. Only today's open occurrence appears in Active. Reading tasks or habits fills any gaps since the last visit.
 - Weeks and custom day intervals start on the chosen date. Multiple times per week spreads 1–7 dates across each seven-day period. Monthly dates clamp to month end without drifting.
 - Changes take effect today. Past dates and completed occurrences stay intact. Pausing and archiving stop scheduling until resumed. Deleting removes all history for that habit.
-- The web heatmap shows 53 weeks ending with the current week. Use the arrows to browse older dates. Statistics cover the habit's lifetime. Unscheduled dates and today's unfinished occurrence don't count against streaks or completion percentage.
+- The web heatmap shows 53 weeks ending with the current week. The arrows move one calendar month at a time. Select Today to return to the current week. Statistics cover the habit's lifetime. Unscheduled dates and today's unfinished occurrence don't count against streaks or completion percentage.

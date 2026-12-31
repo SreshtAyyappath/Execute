@@ -172,12 +172,22 @@ const monthName = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+// Compute each step from the original date so March 31 → February 28
+// → January 31 never drifts to the 28th.
+function monthsBefore(today: string, back: number) {
+  const anchor = new Date(today + "T00:00:00Z");
+  const year = anchor.getUTCFullYear();
+  const month = anchor.getUTCMonth() - back;
+  const limit = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(anchor.getUTCDate(), limit)));
+}
+
 function Heatmap({ h, back }: { h: Habit; back: number }) {
   const [selected, select] = useState("");
   const scroll = useRef<HTMLDivElement>(null);
-  const today = new Date(h.today + "T00:00:00Z");
+  const anchor = monthsBefore(h.today, back);
   const first =
-    today.getTime() - (today.getUTCDay() + 7 * (weeks - 1 + back)) * dayMs;
+    anchor.getTime() - (anchor.getUTCDay() + 7 * (weeks - 1)) * dayMs;
   const dates = Array.from({ length: weeks * 7 }, (_, i) =>
     new Date(first + i * dayMs).toISOString().slice(0, 10),
   );
@@ -297,29 +307,30 @@ export default function Habits({ tasks, busy, mutate }: Props) {
     };
   }, [tasks]);
   const close = () => edit("");
+  const today = items?.[0]?.today ?? new Date().toISOString().slice(0, 10);
+  const end = monthsBefore(today, back);
   return (
     <section className="habits">
       <div className="line">
         <div>
           <button
-            aria-label="Previous year"
-            disabled={back >= (new Date().getFullYear() - 1900) * 52}
-            onClick={() => setBack(back + 52)}
+            aria-label="Previous month"
+            disabled={end.getTime() <= Date.UTC(1900, 0, 31)}
+            onClick={() => setBack(back + 1)}
           >
             ←
           </button>
-          {back ? (
-            <button onClick={() => setBack(0)}>Today</button>
-          ) : (
-            "Last year"
-          )}
+          <span aria-live="polite">
+            {back ? monthName.format(end) + " " + end.getUTCFullYear() : "Last 12 months"}
+          </span>
           <button
-            aria-label="Next year"
+            aria-label="Next month"
             disabled={!back}
-            onClick={() => setBack(back - 52)}
+            onClick={() => setBack(back - 1)}
           >
             →
           </button>
+          {back > 0 && <button onClick={() => setBack(0)}>Today</button>}
         </div>
         <button className="primary" onClick={() => edit("new")}>
           + New habit
