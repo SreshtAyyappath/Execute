@@ -75,6 +75,10 @@ func (h handler) requireOwner() bool {
 }
 
 func (h handler) approvals() {
+	if !h.approval {
+		h.fail(404, "Signup approvals are disabled")
+		return
+	}
 	if !h.requireOwner() {
 		return
 	}

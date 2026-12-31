@@ -47,7 +47,12 @@ func TestPublicSignup(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("EXECUTE_PUBLIC_SIGNUP", "1")
+	t.Setenv("EXECUTE_REQUIRE_APPROVAL", "0")
 	app := routes(db, site)
+	status := request(app, "GET", "/api/setup", "", nil)
+	if !strings.Contains(status.Body.String(), `"approval":false`) || !strings.Contains(status.Body.String(), `"approvalNotice":""`) {
+		t.Fatal(status.Body)
+	}
 	call := func(path, body string, c *http.Cookie, code int) *http.Response {
 		w := request(app, "POST", "/api/"+path, body, c)
 		if w.Code != code {
@@ -60,6 +65,13 @@ func TestPublicSignup(t *testing.T) {
 		defer db.Exec("DELETE FROM users WHERE username=$1", user)
 		body := `{"username":"` + user + `","password":"` + hex.EncodeToString(randomBytes()) + `"}`
 		cookie := call("signup", body, nil, 201).Cookies()[0]
+		if w := request(app, "GET", "/api/approvals", "", cookie); w.Code != 404 {
+			t.Fatal(w.Code)
+		}
+		var pending bool
+		if err := db.QueryRow("SELECT EXISTS(SELECT FROM signup_requests WHERE username=$1)", user).Scan(&pending); err != nil || pending {
+			t.Fatal("unexpected signup request", err)
+		}
 		call("signup", body, nil, 409)
 		if w := request(app, "GET", "/api/tasks", "", cookie); w.Code != 200 || strings.TrimSpace(w.Body.String()) != "[]" {
 			t.Fatal("expected a private empty list")

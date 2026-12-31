@@ -197,7 +197,7 @@ export default function App() {
     try {
       const [list, prefs] = await Promise.all([
         api<Task[]>("tasks"),
-        api<{ canApprove?: boolean; modiMode?: boolean; completionSalute?: boolean; username: string; effect: Effect }>("preferences"),
+        api<{ approval?: boolean; canApprove?: boolean; modiMode?: boolean; completionSalute?: boolean; username: string; effect: Effect }>("preferences"),
       ]);
       if (n !== generation.current) return;
       setUndo((id) =>
@@ -211,6 +211,7 @@ export default function App() {
         setSalute(!!prefs.modiMode && !prefs.canApprove && !!prefs.username && prefs.username !== "sresht");
       }
       setOwner(!!prefs.canApprove);
+      setApproval(!!prefs.approval);
       setCompletionSalute(!!prefs.completionSalute);
       setModiMode(!!prefs.modiMode);
       setStatus("ready");
@@ -543,7 +544,7 @@ export default function App() {
               <button onClick={() => settings.current?.close()}>Close</button>
             </div>
             <p className="account-name">Signed in as <bdi>{username}</bdi></p>
-            {owner && <Approvals />}
+            {owner && approval && <Approvals />}
             {owner && <Users />}
             {modiMode && !owner && (
               <label className="motion-choice">

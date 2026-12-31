@@ -54,7 +54,7 @@ func (h handler) preferences() {
 	var username string
 	var owner, mode, fight bool
 	if h.check(h.db.QueryRowContext(h.Context(), "SELECT effect, username, can_approve, modi_mode, modi_fight FROM users WHERE id=$1", h.uid).Scan(&p.Effect, &username, &owner, &mode, &fight)) {
-		h.send(200, map[string]any{"completionSalute": fight && mode && !owner, "modiMode": mode && !owner, "canApprove": owner, "effect": p.Effect, "username": username})
+		h.send(200, map[string]any{"completionSalute": fight && mode && !owner, "modiMode": mode && !owner, "canApprove": owner, "approval": h.approval, "effect": p.Effect, "username": username})
 	}
 }
 

@@ -165,17 +165,34 @@ function Editor({
   );
 }
 
-function Heatmap({ h, year }: { h: Habit; year: number }) {
+const dayMs = 86400000;
+const weeks = 53;
+const monthName = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  timeZone: "UTC",
+});
+
+function Heatmap({ h, back }: { h: Habit; back: number }) {
   const [selected, select] = useState("");
   const scroll = useRef<HTMLDivElement>(null);
+  const today = new Date(h.today + "T00:00:00Z");
+  const first =
+    today.getTime() - (today.getUTCDay() + 7 * (weeks - 1 + back)) * dayMs;
+  const dates = Array.from({ length: weeks * 7 }, (_, i) =>
+    new Date(first + i * dayMs).toISOString().slice(0, 10),
+  );
+  const last = dates[dates.length - 1];
   useEffect(() => {
     const el = scroll.current;
-    const today = el?.querySelector<HTMLElement>("[data-today]");
-    if (el && today) el.scrollLeft = today.offsetLeft - el.clientWidth * 0.8;
-  }, [year, h.today]);
-  const first = Date.UTC(year, 0, 1);
-  const offset = new Date(first).getUTCDay();
-  const count = (Date.UTC(year + 1, 0, 1) - first) / 86400000;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+    const observer = new ResizeObserver(() => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [first]);
+  const focusDate = selected || (back ? last : h.today);
   function status(date: string) {
     if (date > h.today) return "Future";
     if (h.days[date]) return "Completed";
@@ -184,89 +201,75 @@ function Heatmap({ h, year }: { h: Habit; year: number }) {
   }
   return (
     <>
-      <div className="habit-scroll" ref={scroll}>
-        <div className="habit-grid">
-          {[
-            "Jan",
-            "Feb",
-            "Mar",
-            "Apr",
-            "May",
-            "Jun",
-            "Jul",
-            "Aug",
-            "Sep",
-            "Oct",
-            "Nov",
-            "Dec",
-          ].map((name, i) => (
-            <span
-              key={name}
-              style={{
-                gridRow: 1,
-                gridColumn:
-                  Math.floor(
-                    (offset + (Date.UTC(year, i, 1) - first) / 86400000) / 7,
-                  ) + 1,
-              }}
-            >
-              {name}
+      <div className="habit-calendar">
+        <div className="habit-weekdays" aria-hidden="true">
+          {["Mon", "Wed", "Fri"].map((day, i) => (
+            <span key={day} style={{ gridRow: 3 + i * 2 }}>
+              {day}
             </span>
           ))}
-          {Array.from({ length: count }, (_, i) => {
-            const date = new Date(first + i * 86400000)
-              .toISOString()
-              .slice(0, 10);
-            const label = date + " · " + status(date);
-            return (
-              <button
-                key={date}
-                style={{
-                  gridRow: ((offset + i) % 7) + 2,
-                  gridColumn: Math.floor((offset + i) / 7) + 1,
-                }}
-                data-today={date === h.today || undefined}
-                tabIndex={
-                  date ===
-                  (selected ||
-                    (h.today.startsWith(String(year))
-                      ? h.today
-                      : year + "-01-01"))
-                    ? 0
-                    : -1
-                }
-                onKeyDown={(e) => {
-                  const delta: Record<string, number> = {
-                    ArrowUp: -1,
-                    ArrowDown: 1,
-                    ArrowLeft: -7,
-                    ArrowRight: 7,
-                  };
-                  if (!delta[e.key]) return;
-                  e.preventDefault();
-                  const next =
-                    scroll.current?.querySelectorAll("button")[
-                      i + delta[e.key]
-                    ];
-                  if (next) {
-                    next.focus();
-                    next.click();
-                  }
-                }}
-                data-status={status(date)}
-                title={label}
-                aria-label={label}
-                aria-pressed={date === selected}
-                onClick={() => select(date)}
-              />
-            );
-          })}
+        </div>
+        <div className="habit-scroll" ref={scroll}>
+          <div className="habit-grid">
+            {dates.map((date, i) => {
+              if (date > h.today || !date.endsWith("-01")) return null;
+              const column = Math.floor(i / 7);
+              return (
+                <span
+                  key={date}
+                  style={{
+                    gridRow: 1,
+                    gridColumn: Math.min(column, weeks - 2) + 1 + " / span 2",
+                  }}
+                >
+                  {monthName.format(new Date(date))}
+                </span>
+              );
+            })}
+            {dates.map((date, i) => {
+              const label = date + " · " + status(date);
+              return (
+                <button
+                  key={date}
+                  style={{
+                    gridRow: (i % 7) + 2,
+                    gridColumn: Math.floor(i / 7) + 1,
+                  }}
+                  data-today={date === h.today || undefined}
+                  tabIndex={date === focusDate ? 0 : -1}
+                  onKeyDown={(e) => {
+                    const delta: Record<string, number> = {
+                      ArrowUp: -1,
+                      ArrowDown: 1,
+                      ArrowLeft: -7,
+                      ArrowRight: 7,
+                    };
+                    if (!delta[e.key]) return;
+                    e.preventDefault();
+                    const next =
+                      scroll.current?.querySelectorAll("button")[
+                        i + delta[e.key]
+                      ];
+                    if (next) {
+                      next.focus();
+                      next.click();
+                    }
+                  }}
+                  data-status={status(date)}
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={date === selected}
+                  onClick={() => select(date)}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
       <small aria-live="polite">
         {selected
           ? selected + " · " + status(selected)
-          : "Sun – Sat · Select a day for details"}
+          : dates[0] + " – " + last}
       </small>
     </>
   );
@@ -276,7 +279,7 @@ export default function Habits({ tasks, busy, mutate }: Props) {
   const [items, setItems] = useState<Habit[]>();
   const [error, setError] = useState("");
   const [editing, edit] = useState("");
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [back, setBack] = useState(0);
   useEffect(() => {
     let active = true;
     api<Habit[]>("habits")
@@ -300,16 +303,20 @@ export default function Habits({ tasks, busy, mutate }: Props) {
         <div>
           <button
             aria-label="Previous year"
-            disabled={year <= 1900}
-            onClick={() => setYear(year - 1)}
+            disabled={back >= (new Date().getFullYear() - 1900) * 52}
+            onClick={() => setBack(back + 52)}
           >
             ←
           </button>
-          {year}
+          {back ? (
+            <button onClick={() => setBack(0)}>Today</button>
+          ) : (
+            "Last year"
+          )}
           <button
             aria-label="Next year"
-            disabled={year >= 9999}
-            onClick={() => setYear(year + 1)}
+            disabled={!back}
+            onClick={() => setBack(back - 52)}
           >
             →
           </button>
@@ -346,7 +353,7 @@ export default function Habits({ tasks, busy, mutate }: Props) {
             <small>
               {description(h)} · {h.state} · {h.zone}
             </small>
-            <Heatmap key={year} h={h} year={year} />
+            <Heatmap key={back + "-" + h.today} h={h} back={back} />
             <div className="habit-stats">
               <span>Current {h.current}</span>
               <span>Longest {h.longest}</span>

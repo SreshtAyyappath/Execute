@@ -224,7 +224,8 @@ func (h handler) login() {
 func randomBytes() []byte { b := make([]byte, 32); rand.Read(b); return b }
 func routes(db *sql.DB, origin string) http.Handler {
 	a := &api{db: db, origin: origin, approval: os.Getenv("EXECUTE_REQUIRE_APPROVAL") == "1", registration: os.Getenv("EXECUTE_PUBLIC_SIGNUP") == "1", secure: strings.HasPrefix(origin, "https://")}
-	if a.approval && db != nil {
+	// Requests made before a registration policy change still need to expire.
+	if db != nil {
 		go a.resumeExpirations()
 	}
 	mux := http.NewServeMux()

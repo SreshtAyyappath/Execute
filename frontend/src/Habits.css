@@ -48,18 +48,41 @@
 .habit-days [aria-pressed="true"] {
   background: #282828;
 }
+.habit-calendar {
+  --side: 10px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  margin: 14px 0 0;
+}
 .habit-scroll {
   overflow-x: auto;
   padding: 4px;
-  margin: 14px -4px 0;
+  margin: 0 -4px;
+  scrollbar-width: thin;
+  scrollbar-color: #333 transparent;
 }
-.habit-grid {
+.habit-grid,
+.habit-weekdays {
   display: grid;
-  position: relative;
-  grid-template-rows: 18px repeat(7, 11px);
-  grid-auto-columns: 11px;
+  grid-template-rows: 18px repeat(7, var(--side));
   gap: 3px;
   width: max-content;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-size: 11px;
+  line-height: 1;
+  color: #aaa;
+}
+.habit-weekdays {
+  padding: 4px 0;
+  align-items: center;
+}
+.habit-grid {
+  grid-auto-columns: var(--side);
+}
+.habit-grid span {
+  line-height: 16px;
+  align-self: center;
 }
 .habits [data-status] {
   min-height: 0;
@@ -108,13 +131,7 @@
   nav {
     gap: 14px;
   }
-  .habit-grid {
-    grid-auto-columns: 14px;
-    grid-template-rows: 18px repeat(7, 14px);
+  .habit-calendar {
+    --side: 13px;
   }
-}
-
-.habit-grid span {
-  font-size: 11px;
-  color: #999;
 }

@@ -4,6 +4,7 @@ x-backend: &backend
     DATABASE_URL: postgres://execute:${DB_PASSWORD:?set DB_PASSWORD}@db:5432/execute?sslmode=disable&timezone=UTC
     LISTEN: ":8080"
     ORIGIN: http://localhost:8088
+    EXECUTE_PUBLIC_SIGNUP: "${EXECUTE_PUBLIC_SIGNUP:-1}"
   networks: [private]
 services:
   db:

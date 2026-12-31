@@ -15,7 +15,7 @@ Use Bash, OpenSSL, Docker Engine and Docker Compose 2.24.4+ with access to Docke
 docker compose up -d --build --wait
 ```
 
-Open [localhost:8088](http://localhost:8088) and choose a username and password. **Create account** signs you in automatically. Once an account exists, the page switches to sign-in only. Use that exact hostname for origin checks. Startup runs migrations before starting the API. Inspect failures with `docker compose ps -a` and `docker compose logs --tail 100 db migrate api web`. Stop with `docker compose down`. Keep the same project name and never use `down -v` on real data.
+Open [localhost:8088](http://localhost:8088) and choose a username and password. **Create account** signs you in automatically. After setup, the page offers sign-in and signup. Use that exact hostname for origin checks. Startup runs migrations before starting the API. Inspect failures with `docker compose ps -a` and `docker compose logs --tail 100 db migrate api web`. Stop with `docker compose down`. Keep the same project name and never use `down -v` on real data.
 
 The setup script creates a private .env if absent. DB_PASSWORD and ADMIN_PASSWORD are independent hex secrets for the application and Postgres administrator. DOMAIN is the public hostname for production. See [.env.example](.env.example). Database credentials initialize only on first volume creation. Keep .env out of Git, logs and public artifacts. Changing it alone does not rotate existing credentials.
 
@@ -42,7 +42,7 @@ npm run dev -- --port 5173 --strictPort
 
 Use http://localhost:5173. Vite proxies /api. LISTEN defaults to 127.0.0.1:8080. ORIGIN is the exact browser origin without a trailing slash. HTTP is restricted to loopback origins. Production derives it from DOMAIN.
 
-- POST /api/login and /api/logout manage absolute 30-day sessions. Login is limited to ten attempts per minute per process, shared across clients. A burst can temporarily lock out the owner. First-time browser setup is available only on the loopback HTTP configuration with an empty users table. HTTPS deployments use the account CLI to prevent public signup. There is no self-service password reset. The CLI reads a 12–72 byte password from stdin. [PostgreSQL pgcrypto](https://www.postgresql.org/docs/17/pgcrypto.html) hashes it with bcrypt cost 12. The database receives the password over the private bridge. Keep application and database on the same trusted server.
+- POST /api/login and /api/logout manage absolute 30-day sessions. Login is limited to ten attempts per minute per process, shared across clients. A burst can temporarily lock out the owner. First-time browser setup is available only on the loopback HTTP configuration with an empty users table. HTTPS deployments use the signup policy or the account CLI. There is no self-service password reset. The CLI reads a 12–72 byte password from stdin. [PostgreSQL pgcrypto](https://www.postgresql.org/docs/17/pgcrypto.html) hashes it with bcrypt cost 12. The database receives the password over the private bridge. Keep application and database on the same trusted server.
 - Mutations require the configured Origin and X-Execute header set to 1. Cookies are HttpOnly, SameSite Strict and Secure on HTTPS. Each logout invalidates the current session. To revoke all sessions run `docker compose exec db psql -U postgres -d execute -c 'DELETE FROM sessions'`.
 - GET /api/tasks returns all owned tasks. POST accepts title and a fresh request_id UUID, reused for retries. PATCH /api/tasks/{id} edits title. Append /complete, /restore, /up or /down for actions. DELETE removes a task. GET and PUT /api/preferences read and set effect (instant, fade, strike, fire). IDs are decimal strings. Timestamps use timestamptz and the server uses UTC.
 - Versioned SQL in backend/migrations is embedded, applied transactionally in filename order and recorded in migrations. Add a new numbered file for each change. Run manually with `docker compose run --rm migrate` against a running database.
@@ -138,6 +138,12 @@ Use `npm run windows` for Windows x64, `npm run mac` for Apple Silicon, or `npm 
 
 The default server is http://localhost:8088 on the machine running the client. For a hosted deployment, quit Execute and start the app with the environment variable EXECUTE_URL set to your trusted HTTPS origin. For example, `EXECUTE_URL=https://tasks.example.com ~/.local/opt/execute/execute`. Each computer needs access to the same server to share tasks. The client has no Node.js bridge to web content and blocks additional windows and cross-origin network requests.
 
+## Public registration
+
+On Render and Docker Compose, **Sign up** creates an account and signs you in immediately. Choose a unique username and a password of 12–72 bytes. Anyone with a pending request from the previous approval process can sign up again. Existing accounts keep their passwords and private task lists.
+
+Set `EXECUTE_PUBLIC_SIGNUP=0` and redeploy to close registration. Existing users can still sign in. Local first-account setup remains separate.
+
 ### Habits
 
 Apply the standard backend migrations through `006_habits.sql` before starting the updated API.
@@ -146,4 +152,4 @@ Open **Habits** to set a start date, recurrence and time zone. The zone defaults
 - A backdated start counts past scheduled dates as missed. Only today's open occurrence appears in Active. Reading tasks or habits fills any gaps since the last visit.
 - Weeks and custom day intervals start on the chosen date. Multiple times per week spreads 1–7 dates across each seven-day period. Monthly dates clamp to month end without drifting.
 - Changes take effect today. Past dates and completed occurrences stay intact. Pausing and archiving stop scheduling until resumed. Deleting removes all history for that habit.
-- Year controls change the heatmap. Statistics cover the habit's lifetime. Unscheduled dates and today's unfinished occurrence don't count against streaks or completion percentage.
+- The web heatmap shows 53 weeks ending with the current week. Use the arrows to browse older dates. Statistics cover the habit's lifetime. Unscheduled dates and today's unfinished occurrence don't count against streaks or completion percentage.

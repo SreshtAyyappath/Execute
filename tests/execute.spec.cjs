@@ -295,3 +295,39 @@ test("habit task completion, heatmap and undo", async ({page}) => {
   await article.getByText("Delete").click();
   await expect(article).toHaveCount(0);
 });
+
+test("open signup creates an immediate private session", async ({page}) => {
+  await page.goto(base);
+  await page.getByRole("button",{name:"Sign up",exact:true}).click();
+  await page.getByLabel("Username").fill("new-user-"+Date.now());
+  await page.getByLabel("Password").fill(process.env.TEST_PASSWORD);
+  await page.getByRole("button",{name:"Create account"}).click();
+  await expect(page.getByLabel("New task")).toBeVisible();
+  await expect(page.locator("li")).toHaveCount(0);
+  await page.getByRole("button",{name:"Settings"}).click();
+  await expect(page.getByText("Signup requests")).toHaveCount(0);
+});
+
+test("rolling heatmap shows December in January and keeps month labels clear",async ({page},info)=>{
+  await login(page);
+  await page.route("**/api/habits",route=>route.fulfill({json:[{
+    id:"1",title:"Daily walk",zone:"UTC",rule:"daily",state:"active",
+    start:"2026-12-30",today:"2027-01-02",current:2,longest:2,percent:67,
+    days:{"2026-12-30":false,"2026-12-31":true,"2027-01-01":true,"2027-01-02":false}
+  }]}));
+  await page.getByRole("button",{name:"Habits",exact:true}).click();
+  const calendar=page.locator(".habit-calendar");
+  await expect(calendar.locator("button")).toHaveCount(371);
+  await expect(page.getByLabel("2026-12-31 · Completed")).toBeVisible();
+  for (const width of [1024,360]){
+    await page.setViewportSize({width,height:740});
+    await expect(calendar.locator("[data-today]")).toBeInViewport();
+    await calendar.screenshot({path:info.outputPath("rolling-"+width+".png")});
+    expect(await calendar.evaluate(el=>{
+      const top=el.querySelector("button").getBoundingClientRect().top;
+      return [...el.querySelectorAll(".habit-grid span")].every(label=>
+        label.getBoundingClientRect().bottom<=top && label.scrollHeight<=label.clientHeight+1);
+    })).toBe(true);
+
+  }
+});
