@@ -45,6 +45,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if flag.Arg(0) == "habits" {
+		return a.habits(flag.Args()[1:])
+	}
 	if err = os.MkdirAll(filepath.Dir(a.file), 0700); err != nil {
 		return err
 	}
@@ -334,6 +337,10 @@ func (m *model) key(k string) tea.Cmd {
 		return nil
 	}
 	t := rows[m.pos]
+	if t.HabitID != "" && (k == "e" || k == "d") {
+		m.status = "Manage with execute habits help"
+		return nil
+	}
 	switch k {
 	case "j", "down":
 		m.pos = min(len(rows)-1, m.pos+1)
@@ -362,6 +369,7 @@ func (m *model) key(k string) tea.Cmd {
 
 var bold = lipgloss.NewStyle().Bold(true)
 var dim = lipgloss.NewStyle().Faint(true)
+var habitGrey = lipgloss.NewStyle().Foreground(lipgloss.Color("245"))
 
 func (m *model) View() string {
 	w := max(1, m.width-6)
@@ -408,6 +416,9 @@ func (m *model) View() string {
 				if m.flash {
 					line = dim.Strikethrough(true).Render(clip("✓    " + title))
 				}
+			}
+			if rows[i].HabitID != "" {
+				line = habitGrey.Render(line)
 			}
 			lines = append(lines, line, "")
 		}

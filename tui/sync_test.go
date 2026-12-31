@@ -164,3 +164,29 @@ func TestEditDuringRefresh(t *testing.T) {
 		t.Fatal(m.tasks)
 	}
 }
+
+func TestHabitReplayAfterMidnight(t *testing.T) {
+	patched := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "GET /api/tasks":
+			w.Write([]byte(`[{"id":"32","habit_id":"7"}]`))
+		case "PATCH /api/tasks/31/complete":
+			if r.Header.Get("X-Execute-Updated-At") != "v1" {
+				t.Error("missing version")
+			}
+			patched = true
+		default:
+			t.Error(r.URL)
+		}
+	}))
+	defer server.Close()
+	a, err := connect(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := a.sync(change{Action: "complete", Before: task{ID: "31", HabitID: "7", Updated: "v1"}})
+	if !patched || r.err != nil || !r.consumed {
+		t.Fatal(r)
+	}
+}

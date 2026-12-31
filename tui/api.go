@@ -16,6 +16,7 @@ import (
 )
 
 type task struct {
+	HabitID   string `json:"habit_id,omitempty"`
 	ID        string
 	Updated   string `json:"updated_at"`
 	Title     string
@@ -59,6 +60,13 @@ func connect(origin string) (*api, error) {
 	}, nil
 }
 
+type responseError struct {
+	status  int
+	message string
+}
+
+func (e *responseError) Error() string { return e.message }
+
 var expired = errors.New("sign in required")
 
 func (a *api) request(method, path string, body any, out any) error {
@@ -96,9 +104,9 @@ func (a *api) write(method, path string, body, out any, updated string) error {
 	if res.StatusCode/100 != 2 {
 		var failure struct{ Error string }
 		if dec.Decode(&failure) == nil && failure.Error != "" {
-			return errors.New(failure.Error)
+			return &responseError{res.StatusCode, failure.Error}
 		}
-		return errors.New(res.Status)
+		return &responseError{res.StatusCode, res.Status}
 	}
 	if path == "login" || path == "signup" {
 		for _, c := range res.Cookies() {

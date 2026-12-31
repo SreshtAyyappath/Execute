@@ -137,7 +137,11 @@ func (a *api) sync(c change) synced {
 			return r
 		}
 	case "complete", "restore":
-		if i < 0 || (current.Completed != nil) == (c.Action == "complete") {
+		// A queued habit completion can cross local midnight. Replay against
+		// the original occurrence and version even after it leaves the active list.
+		if i < 0 && c.Action == "complete" && c.Before.HabitID != "" {
+			current = c.Before
+		} else if i < 0 || (current.Completed != nil) == (c.Action == "complete") {
 			return r
 		}
 	}
@@ -155,6 +159,11 @@ func (a *api) sync(c change) synced {
 		r.err = a.write("DELETE", path, nil, nil, current.Updated)
 	default:
 		r.err = a.write("PATCH", path+"/"+c.Action, nil, nil, current.Updated)
+		var failure *responseError
+		if i < 0 && errors.As(r.err, &failure) && (failure.status == 404 || failure.status == 409) {
+			r.notice = r.err.Error()
+			r.err = nil
+		}
 	}
 	if r.err == nil {
 		r.rows = nil
