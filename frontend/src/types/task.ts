@@ -1,5 +1,7 @@
 export type Task = {
   id: string;
+  habit_id?: string;
+  due_date?: string;
   title: string;
   created_at: string;
   updated_at: string;

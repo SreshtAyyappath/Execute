@@ -8,6 +8,8 @@ import (
 )
 
 type Task struct {
+	HabitID     string     `json:"habit_id,omitempty"`
+	Due         string     `json:"due_date,omitempty"`
 	ID          int64      `json:"id,string"`
 	Title       string     `json:"title"`
 	Position    int64      `json:"position"`

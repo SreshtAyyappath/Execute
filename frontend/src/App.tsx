@@ -1,3 +1,4 @@
+import Habits from "./Habits";
 import Users from "./Users";
 import ModiMode, { useSurprisePreference } from "./ModiMode";
 import Approvals from "./Approvals";
@@ -164,6 +165,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
   const [pending, setPending] = useState(false);
+  const [habits, setHabits] = useState(false);
   const [history, setHistory] = useState(false);
   const [search, setSearch] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -260,6 +262,7 @@ export default function App() {
         return;
       if (e.key === "/") {
         e.preventDefault();
+        setHabits(false);
         setSearch("");
       }
       if (e.key === "n") {
@@ -270,6 +273,7 @@ export default function App() {
     function resume() {
       if (document.visibilityState === "visible") sync();
     }
+    const timer = window.setInterval(resume, 60000);
     document.addEventListener("visibilitychange", resume);
     sync();
     window.addEventListener("focus", sync);
@@ -277,6 +281,7 @@ export default function App() {
     window.addEventListener("offline", sync);
     window.addEventListener("keydown", keys);
     return () => {
+      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("focus", sync);
       window.removeEventListener("online", sync);
@@ -407,7 +412,7 @@ export default function App() {
               </button>
               <button
                 aria-label="Search"
-                onClick={() => setSearch(search === null ? "" : null)}
+                onClick={() => {setHabits(false);setSearch(search === null ? "" : null)}}
               >
                 <svg viewBox="0 0 24 24">
                   <circle cx="10" cy="10" r="7" />
@@ -430,8 +435,9 @@ export default function App() {
             {["Active", "Completed"].map((name, i) => (
               <button
                 key={name}
-                aria-pressed={history === !!i}
+                aria-pressed={!habits && history === !!i}
                 onClick={() => {
+                  setHabits(false);
                   setHistory(!!i);
                   setRemoved(undefined);
                 }}
@@ -442,7 +448,9 @@ export default function App() {
                 </sup>
               </button>
             ))}
+            <button aria-pressed={habits} onClick={()=>{setHabits(true);setSearch(null)}}>Habits</button>
           </nav>
+          {habits ? <Habits tasks={tasks} busy={busy} mutate={mutate}/> : <>
           {search !== null ? (
             <div className="line search">
               <input
@@ -528,6 +536,7 @@ export default function App() {
                   : "Nothing on your list."}
             </p>
           )}
+          </>}
           <dialog ref={settings} aria-label="Settings">
             <div className="line">
               <strong>Settings</strong>
@@ -591,10 +600,12 @@ export default function App() {
                   () => api("logout", "POST"),
                   () => {
                     setStatus("login");
+                    setUsername("");
                     setTasks([]);
                     setDraft("");
                     setSearch(null);
                     setUndo(undefined);
+                    setHabits(false);
                     setHistory(false);
                   },
                 )

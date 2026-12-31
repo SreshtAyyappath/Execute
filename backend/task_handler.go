@@ -7,7 +7,15 @@ import (
 )
 
 func (h handler) list() {
-	rows, e := h.db.QueryContext(h.Context(), `SELECT id,title,position,created_at,updated_at,completed_at FROM tasks WHERE user_id=$1 ORDER BY completed_at DESC NULLS FIRST,position,id`, h.uid)
+	tx := h.locked()
+	if tx == nil {
+		return
+	}
+	defer tx.Rollback()
+	if _, err := h.generate(tx); !h.check(err) {
+		return
+	}
+	rows, e := tx.QueryContext(h.Context(), `SELECT id,title,position,created_at,updated_at,completed_at,COALESCE(habit_id::text,''),COALESCE(to_char(due_date,'YYYY-MM-DD'),'') FROM listed_tasks WHERE user_id=$1 ORDER BY completed_at DESC NULLS FIRST,position,id`, h.uid)
 	if !h.check(e) {
 		return
 	}
@@ -15,12 +23,12 @@ func (h handler) list() {
 	out := []Task{}
 	for rows.Next() {
 		var t Task
-		if !h.check(rows.Scan(&t.ID, &t.Title, &t.Position, &t.CreatedAt, &t.UpdatedAt, &t.CompletedAt)) {
+		if !h.check(rows.Scan(&t.ID, &t.Title, &t.Position, &t.CreatedAt, &t.UpdatedAt, &t.CompletedAt, &t.HabitID, &t.Due)) {
 			return
 		}
 		out = append(out, t)
 	}
-	if h.check(rows.Err()) {
+	if h.check(rows.Err()) && h.check(tx.Commit()) {
 		h.send(200, out)
 	}
 }
@@ -131,8 +139,8 @@ func (h handler) change() {
 			dir = "<"
 			order = "DESC"
 		}
-		r, e := tx.ExecContext(ctx, `WITH current_task AS (SELECT id,position FROM tasks WHERE user_id=$1 AND id=$2 AND completed_at IS NULL),
-neighbor AS (SELECT t.id,t.position FROM tasks t,current_task c WHERE t.user_id=$1 AND t.completed_at IS NULL AND t.position `+dir+` c.position ORDER BY t.position `+order+` LIMIT 1)
+		r, e := tx.ExecContext(ctx, `WITH current_task AS (SELECT id,position FROM listed_tasks WHERE user_id=$1 AND id=$2 AND completed_at IS NULL),
+neighbor AS (SELECT t.id,t.position FROM listed_tasks t,current_task c WHERE t.user_id=$1 AND t.completed_at IS NULL AND t.position `+dir+` c.position ORDER BY t.position `+order+` LIMIT 1)
 UPDATE tasks t SET position=CASE WHEN t.id=c.id THEN n.position ELSE c.position END,updated_at=now()
 FROM current_task c,neighbor n WHERE t.user_id=$1 AND t.id IN(c.id,n.id)`, h.uid, id)
 		if !h.check(e) {
@@ -151,6 +159,11 @@ FROM current_task c,neighbor n WHERE t.user_id=$1 AND t.id IN(c.id,n.id)`, h.uid
 		return
 	}
 	q += " WHERE user_id=$1 AND id=$2"
+	if h.PathValue("action") == "" {
+		q += " AND habit_id IS NULL"
+	} else if h.PathValue("action") == "complete" {
+		q += " AND (NOT cancelled OR completed_at IS NOT NULL)"
+	}
 	version := h.Request.Header.Get("X-Execute-Updated-At")
 	if version != "" {
 		stamp, err := time.Parse(time.RFC3339Nano, version)

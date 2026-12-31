@@ -256,7 +256,10 @@ func routes(db *sql.DB, origin string) http.Handler {
 				h.send(200, true)
 			}
 		},
-		"GET /api/tasks": handler.list, "POST /api/tasks": handler.create,
+		"GET /api/habits": handler.habits, "POST /api/habits": handler.habits,
+		"PUT /api/habits/{id}": handler.habits, "DELETE /api/habits/{id}": handler.habits,
+		"PATCH /api/habits/{id}/{state}": handler.habits,
+		"GET /api/tasks":                 handler.list, "POST /api/tasks": handler.create,
 		"PATCH /api/tasks/{id}": handler.change, "DELETE /api/tasks/{id}": handler.change,
 		"PATCH /api/tasks/{id}/{action}": handler.change,
 		"GET /api/preferences":           handler.preferences, "PUT /api/preferences": handler.preferences,

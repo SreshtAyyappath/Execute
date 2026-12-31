@@ -78,6 +78,7 @@ export default function TaskRow({
       <div
         className={
           "title " +
+          (task.habit_id ? "habit " : "") +
           (!present && exit?.id === task.id ? completionClass(exit.effect) : "")
         }
         onPointerDown={(e) => {
@@ -138,7 +139,7 @@ export default function TaskRow({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            change("edit");
+            if (!task.habit_id) change("edit");
           }}
         >
           <div className="line">
@@ -159,20 +160,25 @@ export default function TaskRow({
           <textarea
             aria-label="Edit title"
             rows={4}
-            readOnly={busy && navigator.onLine}
+            readOnly={!!task.habit_id || (busy && navigator.onLine)}
             value={value}
             maxLength={2000}
             onChange={(e) => setValue(e.target.value)}
           />
+          {task.habit_id && (
+            <small>Habit · {task.due_date} · Manage in Habits</small>
+          )}
           <small>Created {stamp(task.created_at)}</small>
           {task.completed_at && (
             <small>Completed {stamp(task.completed_at)}</small>
           )}
           {alert && <p role="alert">{alert}</p>}
           <fieldset disabled={busy}>
-            <button className="primary" disabled={!value.trim()}>
-              Save title
-            </button>
+            {!task.habit_id && (
+              <button className="primary" disabled={!value.trim()}>
+                Save title
+              </button>
+            )}
             <button type="button" onClick={() => change(action)}>
               {done ? "Restore" : "Complete"}
             </button>
@@ -194,9 +200,11 @@ export default function TaskRow({
                 </button>
               </>
             )}
-            <button type="button" onClick={() => change("delete")}>
-              Delete
-            </button>
+            {!task.habit_id && (
+              <button type="button" onClick={() => change("delete")}>
+                Delete
+              </button>
+            )}
           </fieldset>
         </form>
       </dialog>

@@ -8,8 +8,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPostgres(t *testing.T) {
@@ -89,9 +91,85 @@ func TestPostgres(t *testing.T) {
 	if !strings.Contains(call(a, "GET", "preferences", "", 200), "fade") {
 		t.Fatal("effect")
 	}
+	stale := httptest.NewRequest("DELETE", "/api/"+path, nil)
+	stale.Header.Set("Origin", site)
+	stale.Header.Set("X-Execute", "1")
+	stale.Header.Set("X-Execute-Updated-At", "2000-01-01T00:00:00Z")
+	stale.AddCookie(a)
+	response := httptest.NewRecorder()
+	app.ServeHTTP(response, stale)
+	if response.Code != 409 {
+		t.Fatal("stale delete", response.Code)
+	}
 	call(a, "PATCH", path+"/complete", "", 200)
 	call(a, "PATCH", path+"/restore", "", 200)
 	call(a, "DELETE", path, "", 200)
+	t.Run("habits", func(t *testing.T) {
+		today := time.Now().UTC().Add(14 * time.Hour)
+		start := today.AddDate(0, 0, -3).Format(time.DateOnly)
+		body := `{"title":"walk","zone":"Pacific/Kiritimati","start":"` + start + `","rule":"daily"}`
+		var created map[string]string
+		json.Unmarshal([]byte(call(a, "POST", "habits", body, 201)), &created)
+		hp := "habits/" + created["id"]
+		call(b, "DELETE", hp, "", 404)
+		get := func() habit {
+			var items []habit
+			if json.Unmarshal([]byte(call(a, "GET", "habits", "", 200)), &items) != nil || len(items) != 1 {
+				t.Fatal(items)
+			}
+			return items[0]
+		}
+		var tid string
+		for range 2 {
+			var rows []Task
+			json.Unmarshal([]byte(call(a, "GET", "tasks", "", 200)), &rows)
+			count := 0
+			for _, row := range rows {
+				if row.HabitID == created["id"] {
+					count++
+					if row.Due != today.Format(time.DateOnly) || tid != "" && tid != strconv.FormatInt(row.ID, 10) {
+						t.Fatal(row)
+					}
+					tid = strconv.FormatInt(row.ID, 10)
+				}
+			}
+			if count != 1 {
+				t.Fatal(rows)
+			}
+		}
+		path := "tasks/" + tid
+		call(b, "PATCH", path+"/complete", "", 404)
+		for range 2 {
+			call(a, "PATCH", path+"/complete", "", 200)
+		}
+		if v := get(); len(v.Days) != 4 || v.Current != 1 || v.Percent != 25 {
+			t.Fatal(v)
+		}
+		call(a, "PATCH", path+"/restore", "", 200)
+		if v := get(); v.Current != 0 || v.Percent != 0 {
+			t.Fatal(v)
+		}
+		call(a, "PATCH", path+"/complete", "", 200)
+		call(a, "PUT", hp, strings.Replace(body, "daily", "weekly", 1), 200)
+		for _, state := range []string{"paused", "archived", "active"} {
+			call(a, "PATCH", hp+"/"+state, "", 200)
+			if v := get(); v.State != state || len(v.Days) != 4 || v.Longest != 1 || !v.Days[v.Today] {
+				t.Fatal(v)
+			}
+		}
+		call(a, "PATCH", path+"/restore", "", 200)
+		if v := get(); len(v.Days) != 3 {
+			t.Fatal("unscheduled date returned after undo", v)
+		}
+		call(a, "PATCH", path+"/complete", "", 404)
+		call(a, "PUT", hp, body, 200)
+		call(a, "PATCH", path+"/complete", "", 200)
+		if v := get(); len(v.Days) != 4 || !v.Days[v.Today] {
+			t.Fatal(v)
+		}
+		call(a, "DELETE", hp, "", 200)
+		call(a, "PATCH", path+"/restore", "", 404)
+	})
 	call(a, "POST", "logout", "", 200)
 	call(a, "GET", "tasks", "", 401)
 	if _, e = db.Exec("UPDATE sessions SET expires=now() WHERE token=$1", digest(b.Value)); e != nil {

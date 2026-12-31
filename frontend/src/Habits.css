@@ -1,0 +1,120 @@
+.title.habit {
+  color: #999;
+}
+.habits {
+  font-size: 14px;
+}
+.habits article {
+  padding: 21px 0 9px;
+  border-top: 1px solid #262626;
+  overflow-wrap: anywhere;
+}
+.habits strong {
+  font-size: 17px;
+}
+.habits small {
+  display: block;
+  color: #999;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.habits [aria-label$="year"] {
+  width: 40px;
+}
+.habit-editor {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+.habit-editor label {
+  color: #aaa;
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  align-items: center;
+}
+.habit-editor :is(input, select) {
+  background: #111;
+  color: white;
+  padding: 10px;
+  width: 100%;
+}
+.habit-days {
+  display: flex;
+  justify-content: space-between;
+}
+.habit-days button {
+  flex: 1;
+}
+.habit-days [aria-pressed="true"] {
+  background: #282828;
+}
+.habit-scroll {
+  overflow-x: auto;
+  padding: 4px;
+  margin: 14px -4px 0;
+}
+.habit-grid {
+  display: grid;
+  position: relative;
+  grid-template-rows: 18px repeat(7, 11px);
+  grid-auto-columns: 11px;
+  gap: 3px;
+  width: max-content;
+}
+.habits [data-status] {
+  min-height: 0;
+  background: #262626;
+  border-radius: 2px;
+}
+.habits [data-status="Completed"] {
+  background: #eee;
+}
+.habits [data-status="Missed"] {
+  background: #595959;
+}
+.habits [data-status="Due"] {
+  border: 1px solid #aaa;
+}
+.habits [data-status="Future"] {
+  background: #111;
+}
+.habit-grid button:is(:hover, [aria-pressed="true"]) {
+  outline: 1px solid white;
+  outline-offset: 1px;
+}
+.habit-key,
+.habit-stats,
+.habit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.habit-key {
+  font-size: 12px;
+  margin: 14px 0 20px;
+  color: #aaa;
+}
+.habit-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+}
+.habit-stats {
+  margin-top: 15px;
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  nav {
+    gap: 14px;
+  }
+  .habit-grid {
+    grid-auto-columns: 14px;
+    grid-template-rows: 18px repeat(7, 14px);
+  }
+}
+
+.habit-grid span {
+  font-size: 11px;
+  color: #999;
+}

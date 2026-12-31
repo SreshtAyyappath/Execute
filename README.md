@@ -137,3 +137,13 @@ For development run `npm start` in desktop. For an isolated profile smoke test, 
 Use `npm run windows` for Windows x64, `npm run mac` for Apple Silicon, or `npm run build -- darwin x64` for Intel Macs. Outputs are portable folders in desktop/dist. Keep the entire folder together. Builds are unsigned and require native testing and signing before public distribution. The macOS build also needs notarization for distribution.
 
 The default server is http://localhost:8088 on the machine running the client. For a hosted deployment, quit Execute and start the app with the environment variable EXECUTE_URL set to your trusted HTTPS origin. For example, `EXECUTE_URL=https://tasks.example.com ~/.local/opt/execute/execute`. Each computer needs access to the same server to share tasks. The client has no Node.js bridge to web content and blocks additional windows and cross-origin network requests.
+
+### Habits
+
+Apply the standard backend migrations through `006_habits.sql` before starting the updated API.
+Open **Habits** to set a start date, recurrence and time zone. The zone defaults to the browser's IANA zone and stays fixed for that habit. Use **Active** to complete today's grey tasks and **Completed** to undo. The [terminal client](https://github.com/SreshtAyyappath/Execute/blob/release/terminal/tui/README.md) uses the same occurrences.
+
+- A backdated start counts past scheduled dates as missed. Only today's open occurrence appears in Active. Reading tasks or habits fills any gaps since the last visit.
+- Weeks and custom day intervals start on the chosen date. Multiple times per week spreads 1–7 dates across each seven-day period. Monthly dates clamp to month end without drifting.
+- Changes take effect today. Past dates and completed occurrences stay intact. Pausing and archiving stop scheduling until resumed. Deleting removes all history for that habit.
+- Year controls change the heatmap. Statistics cover the habit's lifetime. Unscheduled dates and today's unfinished occurrence don't count against streaks or completion percentage.

@@ -43,7 +43,7 @@ test("login, retry, undo, swipe, settings, logout and offline draft", async (t) 
     else if (path === "/api/logout") logged = false;
     else if (path === "/api/preferences") {
       if (opts.method === "PUT") effect = JSON.parse(opts.body).effect;
-      result = { effect };
+      result = { effect, username: "tester" };
     } else if (opts.method === "GET")
       result = submitted
         ? [
@@ -120,7 +120,7 @@ test("login, retry, undo, swipe, settings, logout and offline draft", async (t) 
   await wait(() => $(".number").textContent === "✓");
   pointer("pointerup", 160, 2);
   await wait(() => done && !$("li"));
-  $("nav button:last-child").click();
+  $("nav button:nth-child(2)").click();
   await wait(() => $("li small"));
   $(".number").click();
   await wait(() => !done && !$("li"));
@@ -133,6 +133,7 @@ test("login, retry, undo, swipe, settings, logout and offline draft", async (t) 
   assert.equal($("dialog[open] textarea").value, "Study");
   $("dialog[open]").close();
   $('button[aria-label="Settings"]').click();
+  assert.equal($(".account-name").textContent, "Signed in as tester");
   const select = $("dialog[open] select");
   select.value = "fade";
   select.dispatchEvent(new w.Event("change", { bubbles: true }));
@@ -169,6 +170,7 @@ test("login, retry, undo, swipe, settings, logout and offline draft", async (t) 
 test("service worker only handles public shell and static assets", async () => {
   const listeners = {};
   const self = {
+    skipWaiting: async () => {},
     addEventListener(name, fn) {
       listeners[name] = fn;
     },
@@ -205,6 +207,7 @@ test("service worker only handles public shell and static assets", async () => {
   }
   for (const [url, method, expected] of [
     ["/api/tasks", "GET", false],
+    ["/api/habits", "GET", false],
     ["/api/login", "POST", false],
     ["/api/preferences", "GET", false],
     ["/", "POST", false],

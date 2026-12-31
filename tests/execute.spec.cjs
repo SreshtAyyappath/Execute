@@ -28,6 +28,9 @@ test("first visit creates the owner, signs in and closes setup", async ({
   await create.click();
   await expect(page.getByLabel("New task")).toBeVisible();
   await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.locator(".account-name")).toHaveText(
+    "Signed in as testuser",
+  );
   await page.getByText("Sign out").click();
   await expect(page.getByText("Sign in")).toBeVisible();
   await page.reload();
@@ -97,6 +100,9 @@ test("desktop lifecycle and second session", async ({
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.locator("select")).toHaveValue("fade");
   await expect(page.locator("select")).toBeEnabled();
+  await expect(page.locator(".account-name")).toHaveText(
+    "Signed in as testuser",
+  );
   await page.getByText("Sign out").click();
   await expect(page.getByText("Sign in")).toBeVisible();
   expect((await page.request.get(base + "/api/tasks")).status()).toBe(401);
@@ -257,4 +263,35 @@ test("campfire previews, persists and burns wrapped text", async ({
   await page.screenshot({ path: info.outputPath("campfire.png") });
   await expect(row).toHaveCount(0);
   await page.close();
+});
+
+test("habit task completion, heatmap and undo", async ({page}) => {
+  await login(page);
+  const habits = page.getByRole("button", {name:"Habits",exact:true});
+  await habits.click();
+  await page.getByText("+ New habit").click();
+  await page.locator('input[name="title"]').fill("Read ten pages");
+  await page.getByText("Save habit").click();
+  const article = page.locator(".habits article").filter({hasText:"Read ten pages"});
+  await expect(article.locator('[data-status="Due"]')).toHaveCount(1);
+  await page.setViewportSize({width:360,height:740});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await article.locator('[data-status="Due"]').click();
+  await expect(article.locator("[aria-live]")).toContainText("Due");
+  await page.getByLabel("Previous year").click();
+  await expect(article.locator('[data-status="Due"]')).toHaveCount(0);
+  await page.getByLabel("Next year").click();
+  await page.getByRole("button",{name:/Active/}).click();
+  await page.locator("li").filter({hasText:"Read ten pages"}).locator(".number").click();
+  await expect(page.getByText("Undo")).toBeVisible();
+  await habits.click();
+  await expect(article.locator('[data-status="Completed"]')).toHaveCount(1);
+  await expect(article).toContainText("100% completed");
+  await page.getByText("Undo").click();
+  await expect(article.locator('[data-status="Due"]')).toHaveCount(1);
+  await article.getByText("Pause").click();
+  await expect(article.getByText("Resume")).toBeVisible();
+  page.once("dialog", dialog=>dialog.accept());
+  await article.getByText("Delete").click();
+  await expect(article).toHaveCount(0);
 });
