@@ -6,6 +6,7 @@ export function completionClass(effect: DisplayEffect) {
     : "";
 }
 export const effects = {
+  explosion: { opacity: 0, transition: { delay: 2.52, duration: 0.08 } },
   fire: { opacity: 0, transition: { delay: 1.38, duration: 0.24 } },
   stationary: { opacity: 0, transition: { delay: 0.65, duration: 0 } },
   instant: { opacity: 0, transition: { duration: 0 } },

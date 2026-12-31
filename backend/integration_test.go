@@ -82,6 +82,18 @@ func TestPostgres(t *testing.T) {
 	}
 	call(a, "PATCH", path+"/down", "", 200)
 	call(a, "PATCH", path, `{"title":"changed"}`, 200)
+	call(a, "PUT", "preferences", `{"effect":"explosion"}`, 200)
+	call(a, "PUT", "preferences", `{"modiMode":true,"completionSalute":true}`, 200)
+	prefs := call(a, "GET", "preferences", "", 200)
+	for _, field := range []string{`"effect":"explosion"`, `"modiMode":true`, `"completionSalute":true`} {
+		if !strings.Contains(prefs, field) || strings.Contains(call(b, "GET", "preferences", "", 200), field) {
+			t.Fatal("preferences not isolated", field)
+		}
+	}
+	call(a, "PUT", "preferences", `{"modiMode":false}`, 200)
+	if strings.Contains(call(a, "GET", "preferences", "", 200), `"completionSalute":true`) {
+		t.Fatal("disabled mode still active")
+	}
 	call(a, "PUT", "preferences", `{"effect":"fade"}`, 200)
 	app = routes(db, site)
 	var tasks []Task

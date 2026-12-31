@@ -33,28 +33,39 @@ func (h handler) list() {
 	}
 }
 func (h handler) preferences() {
-	var p struct {
-		Effect string `json:"effect"`
-	}
 	if h.Method == "PUT" {
+		var p struct {
+			Effect *string `json:"effect,omitempty"`
+			Mode   *bool   `json:"modiMode,omitempty"`
+			Salute *bool   `json:"completionSalute,omitempty"`
+		}
 		if !h.read(&p) {
 			return
 		}
-		if p.Effect != "instant" && p.Effect != "fade" && p.Effect != "strike" && p.Effect != "fire" {
-			h.fail(400, "Unknown effect")
+		if p.Effect == nil && p.Mode == nil && p.Salute == nil {
+			h.fail(400, "Choose a preference")
 			return
 		}
-		_, e := h.db.ExecContext(h.Context(), "UPDATE users SET effect=$1 WHERE id=$2", p.Effect, h.uid)
-		if !h.check(e) {
-			return
+		if p.Effect != nil {
+			switch *p.Effect {
+			case "instant", "fade", "strike", "fire", "explosion":
+			default:
+				h.fail(400, "Unknown effect")
+				return
+			}
 		}
-		h.send(200, p)
+		_, err := h.db.ExecContext(h.Context(), `UPDATE users SET effect=COALESCE($1,effect),
+ modi_mode=COALESCE($2,modi_mode),modi_fight=COALESCE($3,modi_fight)
+ WHERE id=$4`, p.Effect, p.Mode, p.Salute, h.uid)
+		if h.check(err) {
+			h.send(200, p)
+		}
 		return
 	}
-	var username string
+	var username, effect string
 	var owner, mode, fight bool
-	if h.check(h.db.QueryRowContext(h.Context(), "SELECT effect, username, can_approve, modi_mode, modi_fight FROM users WHERE id=$1", h.uid).Scan(&p.Effect, &username, &owner, &mode, &fight)) {
-		h.send(200, map[string]any{"completionSalute": fight && mode && !owner, "modiMode": mode && !owner, "canApprove": owner, "approval": h.approval, "effect": p.Effect, "username": username})
+	if h.check(h.db.QueryRowContext(h.Context(), "SELECT effect, username, can_approve, modi_mode, modi_fight FROM users WHERE id=$1", h.uid).Scan(&effect, &username, &owner, &mode, &fight)) {
+		h.send(200, map[string]any{"completionSalute": fight && mode, "modiMode": mode, "canApprove": owner, "approval": h.approval, "effect": effect, "username": username})
 	}
 }
 

@@ -8,5 +8,5 @@ export type Task = {
   completed_at: string | null;
   position: number;
 };
-export type Effect = "strike" | "instant" | "fade" | "fire";
+export type Effect = "strike" | "instant" | "fade" | "fire" | "explosion";
 export type Change = "complete" | "restore" | "up" | "down" | "edit" | "delete";

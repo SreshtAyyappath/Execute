@@ -1,0 +1,44 @@
+.preview span:has(> .impact-marker) > span:first-child {
+  visibility: hidden;
+}
+li:has(.impact-marker) {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.impact-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 100;
+}
+.impact-task,
+.impact-blast {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.impact-task {
+  text-shadow:
+    0 1px 3px #000,
+    0 0 6px #000,
+    0 0 10px #000;
+  background: #000b;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow: hidden;
+  will-change: transform;
+}
+.impact-blast {
+  animation: impact-end 1.9s linear forwards;
+}
+@keyframes impact-end {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

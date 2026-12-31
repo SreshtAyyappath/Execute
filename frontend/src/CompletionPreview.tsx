@@ -1,3 +1,5 @@
+import Explosion from "./Explosion";
+import { prepareImpact } from "./impact";
 import Campfire from "./Campfire";
 import { useState } from "react";
 import { motion } from "motion/react";
@@ -15,7 +17,10 @@ export default function CompletionPreview({
       className="preview"
       type="button"
       disabled={playing}
-      onClick={() => setPlaying(true)}
+      onClick={() => {
+        if (effect === "explosion") prepareImpact();
+        setPlaying(true);
+      }}
     >
       {playing ? (
         <motion.span
@@ -25,6 +30,7 @@ export default function CompletionPreview({
           onAnimationComplete={() => setPlaying(false)}
         >
           <span>Preview effect</span>
+          {effect === "explosion" && <Explosion />}
           {effect === "fire" && <Campfire />}
         </motion.span>
       ) : (

@@ -1,3 +1,4 @@
+import { prepareImpact } from "./impact";
 import Habits from "./Habits";
 import Users from "./Users";
 import ModiMode, { useSurprisePreference } from "./ModiMode";
@@ -208,7 +209,7 @@ export default function App() {
       setUsername(prefs.username);
       if (signedIn.current) {
         signedIn.current = false;
-        setSalute(!!prefs.modiMode && !prefs.canApprove && !!prefs.username && prefs.username !== "sresht");
+        setSalute(!!prefs.modiMode);
       }
       setOwner(!!prefs.canApprove);
       setApproval(!!prefs.approval);
@@ -346,6 +347,7 @@ export default function App() {
     );
   }
   function change(id: string, action: Change, title?: string) {
+    if (action === "complete" && activeEffect === "explosion") prepareImpact();
     const path =
       "tasks/" + id + (["edit", "delete"].includes(action) ? "" : "/" + action);
     return mutate(
@@ -359,7 +361,7 @@ export default function App() {
         setRemoved(action === "complete" ? id : undefined);
         if (action === "complete") {
           setUndo(id);
-          if (completionSalute && modiMode && !owner && !muted) setCompletion(n => n + 1);
+          if (completionSalute && modiMode && !muted) setCompletion(n => n + 1);
         } else if (undo === id) setUndo(undefined);
       },
     );
@@ -393,7 +395,7 @@ export default function App() {
       {status === "ready" && salute && <SignInSalute onFinish={finishSalute} />}
       {status === "ready" && !salute && (
         <>
-          {modiMode && !muted && !owner && <ModiMode completion={completion} />}
+          {modiMode && !muted && <ModiMode completion={completion} />}
           <header className="line">
             <h1>execute.</h1>
             <div>
@@ -546,7 +548,25 @@ export default function App() {
             <p className="account-name">Signed in as <bdi>{username}</bdi></p>
             {owner && approval && <Approvals />}
             {owner && <Users />}
-            {modiMode && !owner && (
+            <label className="motion-choice">
+              <input type="checkbox" checked={modiMode} disabled={busy}
+                onChange={e => {
+                  const enabled = e.target.checked;
+                  void mutate(() => api("preferences", "PUT", { modiMode: enabled }));
+                }} />
+              Modi Mode
+            </label>
+            {modiMode && (
+              <label className="motion-choice">
+                <input type="checkbox" checked={completionSalute} disabled={busy}
+                  onChange={e => {
+                    const enabled = e.target.checked;
+                    void mutate(() => api("preferences", "PUT", { completionSalute: enabled }));
+                  }} />
+                Completion salute
+              </label>
+            )}
+            {modiMode && (
               <label className="motion-choice">
                 <input type="checkbox" checked={muted} onChange={e => mute(e.target.checked)} />
                 Disable surprises on this device
@@ -563,6 +583,7 @@ export default function App() {
                   mutate(() => api("preferences", "PUT", { effect: next }));
                 }}
               >
+                <option value="explosion">Explosion</option>
                 <option value="fire">Fire</option>
                 <option value="strike">Strike through</option>
                 <option value="fade">Fade out</option>
@@ -586,6 +607,7 @@ export default function App() {
                 </label>
               </>
             )}
+            {effect === "explosion" && <small>Plays a sound on impact.</small>}
             <CompletionPreview key={activeEffect} effect={activeEffect} />
             <p>
               Swipe right or tap a number to complete. Use ··· to edit or

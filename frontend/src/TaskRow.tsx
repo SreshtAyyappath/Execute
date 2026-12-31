@@ -1,3 +1,4 @@
+import Explosion from "./Explosion";
 import Campfire from "./Campfire";
 import { useRef, useState } from "react";
 import { motion, useIsPresent, usePresenceData } from "motion/react";
@@ -113,6 +114,7 @@ export default function TaskRow({
         }}
       >
         <span>{task.title}</span>
+        {!present && exit?.id === task.id && exit.effect === "explosion" && <Explosion />}
         {!present && exit?.id === task.id && exit.effect === "fire" && (
           <Campfire />
         )}

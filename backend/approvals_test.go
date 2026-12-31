@@ -107,6 +107,13 @@ func TestApprovalLifecycle(t *testing.T) {
 			t.Fatal("toggle not reflected")
 		}
 	}
+	call("PUT", "preferences", `{"modiMode":true}`, owner, 200)
+	if prefs := call("GET", "preferences", "", owner, 200).Body.String(); !strings.Contains(prefs, `"modiMode":true`) {
+		t.Fatal("owner cannot choose their own mode")
+	}
+	if prefs := call("GET", "preferences", "", friend, 200).Body.String(); !strings.Contains(prefs, `"modiMode":false`) {
+		t.Fatal("owner preference changed another user")
+	}
 	var expired int64
 	if err := db.QueryRow("INSERT INTO signup_requests(username,password_hash,expires_at) VALUES($1,'expired',now()) RETURNING id", username).Scan(&expired); err != nil {
 		t.Fatal(err)
